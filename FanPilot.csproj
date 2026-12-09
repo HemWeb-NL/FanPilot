@@ -2,7 +2,9 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- Windows SDK projection gives access to Windows.Devices.Lights (Dynamic Lighting) -->
+    <TargetFramework>net8.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -11,7 +13,7 @@
     <RootNamespace>FanPilot</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>FanPilot.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.3.0</Version>
     <Product>FanPilot</Product>
     <Description>Tray fan controller with automatic silence/performance optimization</Description>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -31,6 +33,13 @@
   <ItemGroup>
     <!-- Sensor reading + fan control (CPU, GPU, motherboard Super I/O, fan controllers) -->
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- Driver-free CPU clock / thermal-zone fallback -->
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="8.0.1" />
+    <!-- Lighting: audio-reactive effects (WASAPI loopback) and OpenRGB SDK client, both MIT -->
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="OpenRGB.NET" Version="3.1.1" />
+    <!-- Local AI effect assistant: ONNX Runtime GenAI with DirectML (GPU) / CPU, MIT -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntimeGenAI.DirectML" Version="0.14.1" />
   </ItemGroup>
 
 </Project>

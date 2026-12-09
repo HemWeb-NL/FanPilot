@@ -1,10 +1,17 @@
 # Builds FanPilot.exe and the MSI installer on GitHub's Windows runners.
-# Push this folder to a GitHub repository, then download "FanPilot-MSI" from the run's Artifacts.
+# Every push: build and upload the MSI as a run artifact.
+# Pushing a tag like v1.3.0: also publish a GitHub release with the MSI and SHA256SUMS.txt.
+# Installed copies of FanPilot pick that release up through their automatic updater.
 name: Build FanPilot
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -16,11 +23,19 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Work out the version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart('v') }
+          else { $v = ([xml](Get-Content FanPilot.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
       - name: Build app
-        run: dotnet publish FanPilot.csproj -c Release -o publish -p:Version=1.1.0
+        run: dotnet publish FanPilot.csproj -c Release -o publish -p:Version=${{ steps.ver.outputs.version }}
 
       - name: Build MSI
-        run: dotnet build installer/FanPilot.wixproj -c Release -p:ProductVersion=1.1.0
+        run: dotnet build installer/FanPilot.wixproj -c Release -p:ProductVersion=${{ steps.ver.outputs.version }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -28,3 +43,16 @@ jobs:
           path: |
             dist/**/*.msi
             publish/FanPilot.exe
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $msi = Get-ChildItem dist -Recurse -Filter *.msi | Select-Object -First 1
+          $hash = (Get-FileHash $msi.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($msi.Name)" | Out-File -Encoding ascii SHA256SUMS.txt
+          $notes = "docs/release-notes/${{ github.ref_name }}.md"
+          if (Test-Path $notes) { $notesArg = @('--notes-file', $notes) } else { $notesArg = @('--generate-notes') }
+          gh release create "${{ github.ref_name }}" $msi.FullName SHA256SUMS.txt --title "FanPilot ${{ steps.ver.outputs.version }}" @notesArg

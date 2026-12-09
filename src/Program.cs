@@ -32,13 +32,6 @@ namespace FanPilot
                 Application.SetCompatibleTextRenderingDefault(false);
                 Theme.Init();
 
-                // After a self-restart (e.g. once the PawnIO driver is installed) wait for the old instance to exit.
-                if (!createdNew && Has(args, "--wait-for-previous"))
-                {
-                    try { createdNew = mutex.WaitOne(15000); }
-                    catch (AbandonedMutexException) { createdNew = true; }
-                }
-
                 if (!createdNew)
                 {
                     if (!Has(args, "--tray"))
@@ -70,7 +63,7 @@ namespace FanPilot
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
 
                 Log.Write("FanPilot starting");
-                _app = new TrayApp(!Has(args, "--tray") && !Has(args, "--wait-for-previous"));
+                _app = new TrayApp(!Has(args, "--tray"));
                 Application.Run(_app);
                 Log.Write("FanPilot exited");
                 return 0;

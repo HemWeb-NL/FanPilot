@@ -210,7 +210,7 @@ namespace FanPilot.UI
         {
             if (!f.Controllable) return Theme.ForeFaint;
             if (f.ConfiguredRole == FanRole.Bios) return Theme.ForeDim;
-            if (f.ConfiguredRole == FanRole.Fixed) return Theme.Accent2;
+            if (f.ConfiguredRole == FanRole.Fixed || f.ConfiguredRole == FanRole.Curve) return Theme.Accent2;
             switch (f.EffectiveRole)
             {
                 case FanRole.Cpu: return Theme.Cpu;
@@ -231,6 +231,7 @@ namespace FanPilot.UI
                 case FanRole.Gpu: return "Follows " + Short(f.SourceLabel, "GPU");
                 case FanRole.System: return "Case fan";
                 case FanRole.Fixed: return "Fixed " + (f.Config != null ? f.Config.FixedPercent : 50) + "%";
+                case FanRole.Curve: return "Custom curve";
                 default: return "BIOS control";
             }
         }
@@ -337,6 +338,7 @@ namespace FanPilot.UI
             var dd = fixedItem.DropDown as ToolStripDropDownMenu;
             if (dd != null) { dd.Renderer = menu.Renderer; dd.ShowImageMargin = false; dd.ShowCheckMargin = true; dd.BackColor = Theme.Card; }
             menu.Items.Add(fixedItem);
+            add("Custom curve (draw it in the Fans tab)", FanRole.Curve, fixedNow);
             menu.Items.Add(new ToolStripSeparator());
             add("Leave to BIOS", FanRole.Bios, fixedNow);
             menu.Items.Add(new ToolStripSeparator());

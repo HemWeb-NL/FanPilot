@@ -16,6 +16,9 @@ namespace FanPilot
     {
         private readonly AppSettings _settings;
         private readonly Engine _engine;
+        private readonly Ai.ThermalLearner _learner = new Ai.ThermalLearner();
+        private readonly Ai.EffectAssistant _assistant = new Ai.EffectAssistant();
+        private readonly Lighting.LightingEngine _lighting;
         private readonly NotifyIcon _tray;
         private readonly ContextMenuStrip _menu;
         private readonly Control _ui; // marshals engine events onto the UI thread
@@ -26,6 +29,10 @@ namespace FanPilot
         private string _trayIconKey;
         private bool _exiting;
         private Timer _resumeTimer;
+        private Timer _updateTimer;
+        private UpdateInfo _pendingUpdate;
+        private bool _updating;
+        private ToolStripMenuItem _updateItem;
 
         private readonly List<ToolStripItem> _deviceLines = new List<ToolStripItem>();
         private ContextMenuStrip _trayMenu;
@@ -51,15 +58,24 @@ namespace FanPilot
             _tray.DoubleClick += delegate { ShowDashboard(); };
             _tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) ShowDashboard(); };
 
-            _engine = new Engine(_settings);
-            _engine.SnapshotReady += snap => Post(() => OnSnapshot(snap));
+            _learner.Load();
+            _engine = new Engine(_settings, _learner);
+            _engine.SnapshotReady += snap => { if (_lighting != null) _lighting.UpdateSnapshot(snap); Post(() => OnSnapshot(snap)); };
             _engine.Notify += (title, text) => Post(() => Balloon(title, text, ToolTipIcon.Warning));
             _engine.CalibrationFinished += (results, error) => Post(() => OnCalibrationFinished(results, error));
             _engine.Start();
 
+            _lighting = new Lighting.LightingEngine(_settings.Lighting);
+            _lighting.UpdateSettings(_settings.Lighting, _settings.Preference);
+            _lighting.AddBackend(new Lighting.Backends.MysticLightBackend());
+            _lighting.AddBackend(new Lighting.Backends.OpenRgbBackend());
+            _lighting.AddBackend(new Lighting.Backends.DynamicLightingBackend());
+            _lighting.Start();
+
             StartExitListener();
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
             SystemEvents.SessionEnding += OnSessionEnding;
+            SystemEvents.SessionSwitch += OnSessionSwitch;
 
             if (!_settings.FirstRunDone)
             {
@@ -69,97 +85,76 @@ namespace FanPilot
                 openDashboard = true;
             }
             if (openDashboard) ShowDashboard();
-            CheckPawnIo();
-        }
 
-        /// <summary>Motherboard fan headers need the PawnIO driver (v2+) with current LibreHardwareMonitor.</summary>
-        private void CheckPawnIo()
-        {
-            bool? installed = HardwareMonitor.IsPawnIoInstalled();
-            Version v = HardwareMonitor.PawnIoVersion();
-            bool outdated = installed == true && v != null && v < new Version(2, 0, 0, 0);
-            if ((installed != false && !outdated) || _settings.PawnIoPromptDismissed) return;
-
-            int r = ModernDialog.Show(outdated ? "Driver update needed" : "One more step: PawnIO driver",
-                (outdated ? "The PawnIO driver on this PC is outdated." : "The PawnIO driver is not installed.") +
-                " FanPilot uses it to read and control motherboard fan headers (CPU and case fans). " +
-                "GPU fans and temperatures work without it.\n\n" +
-                "PawnIO is a free, signed driver by namazso. FanPilot can download it from its official release page, " +
-                "run its installer, and restart itself.",
-                new[] { "Don't ask again", "Later", "Install now" }, 2, _appIcon);
-            if (r == 2) InstallPawnIo();
-            else if (r == 0)
+            // automatic updates: first check two minutes after start, then every six hours
+            _tray.BalloonTipClicked += delegate { if (_pendingUpdate != null && !_updating) InstallUpdate(_pendingUpdate); };
+            _updateTimer = new Timer { Interval = 2 * 60 * 1000 };
+            _updateTimer.Tick += delegate
             {
-                _settings.PawnIoPromptDismissed = true;
-                _settings.Save();
-            }
+                _updateTimer.Interval = 6 * 60 * 60 * 1000;
+                if (_settings.AutoCheckUpdates) CheckForUpdates(false);
+            };
+            _updateTimer.Start();
         }
 
-        private void InstallPawnIo()
-        {
-            Balloon("Installing PawnIO", "Downloading the driver installer…", ToolTipIcon.Info);
-            var worker = new System.Threading.Thread(() =>
-            {
-                string error = null;
-                int exitCode = -1;
-                try
-                {
-                    string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PawnIO_setup.exe");
-                    using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(3) })
-                    {
-                        http.DefaultRequestHeaders.UserAgent.ParseAdd("FanPilot/1.0");
-                        byte[] data = http.GetByteArrayAsync(HardwareMonitor.PawnIoSetupUrl).GetAwaiter().GetResult();
-                        System.IO.File.WriteAllBytes(path, data);
-                    }
-                    Log.Write("PawnIO installer downloaded, running it");
-                    using (System.Diagnostics.Process p = System.Diagnostics.Process.Start(
-                               new System.Diagnostics.ProcessStartInfo(path, "-install") { UseShellExecute = true }))
-                    {
-                        p.WaitForExit();
-                        exitCode = p.ExitCode;
-                    }
-                    try { System.IO.File.Delete(path); } catch { }
-                }
-                catch (Exception ex)
-                {
-                    error = ex.Message;
-                    Log.Write("PawnIO install failed: " + ex);
-                }
+        // ------------------------------------------------------------------ updates
 
-                Post(() =>
-                {
-                    if (error != null)
-                    {
-                        int r = ModernDialog.Show("PawnIO couldn't be installed",
-                            "The driver could not be downloaded or installed (" + error + ").\n\nYou can install it manually from pawnio.eu and then restart FanPilot.",
-                            new[] { "Close", "Open pawnio.eu" }, 1, _appIcon);
-                        if (r == 1)
-                        {
-                            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(HardwareMonitor.PawnIoDownloadUrl) { UseShellExecute = true }); }
-                            catch { }
-                        }
-                        return;
-                    }
-                    Log.Write("PawnIO installer finished with exit code " + exitCode + "; restarting FanPilot");
-                    RestartApp();
-                });
-            }) { IsBackground = true, Name = "PawnIO installer" };
-            worker.Start();
-        }
-
-        /// <summary>Starts a fresh instance (which waits for this one to exit) and exits.</summary>
-        private void RestartApp()
+        private async void CheckForUpdates(bool manual)
         {
+            if (_updating || _exiting) return;
+            UpdateInfo u;
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath, "--wait-for-previous") { UseShellExecute = true });
+                using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30)))
+                    u = await Updater.CheckAsync(cts.Token);
             }
             catch (Exception ex)
             {
-                Log.Write("Restart failed: " + ex.Message);
+                Log.Write("Update check failed: " + ex.Message);
+                if (manual) Balloon("Couldn't check for updates", "GitHub could not be reached. Try again later.", ToolTipIcon.Warning);
                 return;
             }
-            ExitApp();
+            if (_exiting) return;
+            _pendingUpdate = u;
+            RefreshUpdateItem();
+            if (u == null)
+            {
+                if (manual) Balloon("FanPilot is up to date", "You have the latest version (" + Updater.CurrentVersion + ").", ToolTipIcon.Info);
+                return;
+            }
+            Log.Write("Update available: " + u.Version);
+            if (_settings.AutoInstallUpdates && !manual && !_engine.IsCalibrating) InstallUpdate(u);
+            else if (manual) InstallUpdate(u);
+            else Balloon("FanPilot " + u.Version + " is available", "Click here to install it. FanPilot restarts by itself in about a minute.", ToolTipIcon.Info);
+        }
+
+        private async void InstallUpdate(UpdateInfo u)
+        {
+            if (_updating || _exiting) return;
+            _updating = true;
+            RefreshUpdateItem();
+            Balloon("Updating FanPilot to " + u.Version, "Downloading the update. Your fans go back to BIOS control for a few seconds while it installs.", ToolTipIcon.Info);
+            try
+            {
+                using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(15)))
+                    await Updater.InstallAsync(u, null, cts.Token);
+                // msiexec now asks this instance to exit through the exit event; the new version starts in the tray.
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Update failed: " + ex);
+                _updating = false;
+                RefreshUpdateItem();
+                Balloon("Update failed", ex.Message, ToolTipIcon.Error);
+            }
+        }
+
+        private void RefreshUpdateItem()
+        {
+            if (_updateItem == null) return;
+            if (_updating) { _updateItem.Text = "Installing update…"; _updateItem.Enabled = false; }
+            else if (_pendingUpdate != null) { _updateItem.Text = "Install FanPilot " + _pendingUpdate.Version; _updateItem.Enabled = true; }
+            else { _updateItem.Text = "Check for updates"; _updateItem.Enabled = true; }
         }
 
         /// <summary>Lets the installer / uninstaller ask a running instance to exit cleanly (fans back to BIOS).</summary>
@@ -212,7 +207,11 @@ namespace FanPilot
                 _trayIconKey = null;
                 if (_last != null) UpdateTray(_last);
             });
-            m.Items.AddRange(new ToolStripItem[] { open, _calibrate, _startup, _showTemp });
+            _updateItem = new ToolStripMenuItem("Check for updates", null, delegate
+            {
+                if (_pendingUpdate != null) InstallUpdate(_pendingUpdate); else CheckForUpdates(true);
+            });
+            m.Items.AddRange(new ToolStripItem[] { open, _calibrate, _startup, _showTemp, _updateItem });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(new ToolStripMenuItem("Exit (fans back to BIOS control)", null, delegate { ExitApp(); }));
 
@@ -288,6 +287,7 @@ namespace FanPilot
         {
             _settings.Save();
             _engine.UpdateSettings(_settings);
+            if (_lighting != null) _lighting.UpdateSettings(_settings.Lighting, _settings.Preference);
         }
 
         private void ToggleStartup()
@@ -488,7 +488,8 @@ namespace FanPilot
         {
             if (_dashboard == null || _dashboard.IsDisposed)
             {
-                _dashboard = new DashboardForm(_settings, SettingsChanged, ToggleCalibration, () => _engine.CancelCalibration(), _appIcon);
+                _dashboard = new DashboardForm(_settings, SettingsChanged, ToggleCalibration, () => _engine.CancelCalibration(), _appIcon,
+                                               _lighting, _assistant, _learner);
                 _dashboard.FormClosed += delegate { _dashboard = null; };
                 _dashboard.Show();
                 if (_last != null) _dashboard.OnSnapshot(_last);
@@ -537,16 +538,28 @@ namespace FanPilot
         private void OnSessionEnding(object sender, SessionEndingEventArgs e)
         {
             Log.Write("Session ending");
+            if (_lighting != null) _lighting.Dispose();
             _engine.Stop();
+        }
+
+        private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+        {
+            if (_lighting == null) return;
+            if (e.Reason == SessionSwitchReason.SessionLock) _lighting.SetLocked(true);
+            else if (e.Reason == SessionSwitchReason.SessionUnlock) _lighting.SetLocked(false);
         }
 
         public void ExitApp()
         {
             if (_exiting) return;
             _exiting = true;
+            if (_updateTimer != null) _updateTimer.Stop();
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             SystemEvents.SessionEnding -= OnSessionEnding;
+            SystemEvents.SessionSwitch -= OnSessionSwitch;
+            if (_lighting != null) _lighting.Dispose(); // gives RGB devices their own lighting back
             _engine.Stop(); // restores BIOS control for every fan
+            _assistant.Dispose();
             _settings.Save();
             if (_dashboard != null && !_dashboard.IsDisposed) _dashboard.Close();
             _tray.Visible = false;
@@ -559,6 +572,7 @@ namespace FanPilot
         /// <summary>Emergency path for unhandled exceptions: put fans back under BIOS control.</summary>
         public void EmergencyRelease()
         {
+            try { if (_lighting != null) _lighting.Dispose(); } catch { }
             try { _engine.Stop(); } catch { }
         }
 

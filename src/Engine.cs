@@ -36,11 +36,12 @@ namespace FanPilot
         public bool CpuThrottling;
         public bool GpuThrottling;
         public bool Emergency;
-        public bool? PawnIoInstalled;
         public bool HardwareReady;
         public string Calibration;   // null when not calibrating
         public string Error;
         public float? AverageCommandedDuty;
+        public bool AiActive;
+        public bool DriverActive;    // PawnIO in use: CPU sensors + motherboard fan headers available
     }
 
     public sealed class CalibrationResult
@@ -78,10 +79,14 @@ namespace FanPilot
         private DateTime _lastThrottleNotice = DateTime.MinValue;
         private string _calibrationText;
         private string _lastError;
+        private readonly Ai.ThermalLearner _learner;
+        private readonly Dictionary<string, float> _deviceDuty = new Dictionary<string, float>(); // avg fan speed per heat source, last tick
+        private DateTime _nextModelSave = DateTime.UtcNow.AddMinutes(5);
 
-        public Engine(AppSettings settings)
+        public Engine(AppSettings settings, Ai.ThermalLearner learner)
         {
             _settings = settings.Clone();
+            _learner = learner;
         }
 
         public void Start()
@@ -104,7 +109,13 @@ namespace FanPilot
 
         public void UpdateSettings(AppSettings s)
         {
-            lock (_settingsLock) _settings = s.Clone();
+            bool reopen;
+            lock (_settingsLock)
+            {
+                reopen = _settings != null && _settings.UsePawnIo != s.UsePawnIo;
+                _settings = s.Clone();
+            }
+            if (reopen) _reinitRequested = true;
             _wake.Set();
         }
 
@@ -177,6 +188,7 @@ namespace FanPilot
             ReleaseAll();
             if (_hw != null) _hw.Close();
             _hw = null;
+            if (_learner != null) _learner.Save();
             Log.Write("Engine stopped, fans returned to default control");
         }
 
@@ -195,14 +207,14 @@ namespace FanPilot
             }
             _states.Clear();
             _hw = new HardwareMonitor();
-            _hw.Open();
+            _hw.Open(CurrentSettings().UsePawnIo);
             if (_hw.Channels.Count == 0)
             {
-                bool? pawn = HardwareMonitor.IsPawnIoInstalled();
-                RaiseNotify("No controllable fans found",
-                    pawn == false
-                        ? "Motherboard fan control needs the free PawnIO driver (pawnio.eu). Install it and restart FanPilot."
-                        : "FanPilot can still monitor temperatures. See the README for motherboard/BIOS tips.");
+                RaiseNotify("No controllable fans",
+                    _hw.DriverActive
+                        ? "No fan headers could be controlled. Check the log in %AppData%\\FanPilot."
+                        : "Motherboard fan headers need the PawnIO driver (pawnio.eu), which isn't installed or is turned off in Settings. " +
+                          "GPU fans and USB fan hubs can still be controlled, and lighting works as usual.");
             }
         }
 
@@ -273,6 +285,13 @@ namespace FanPilot
                     if (list.Count == 0) { list.AddRange(heatCpus); label = "CPU (no GPU sensor)"; }
                     break;
 
+                case FanRole.Curve:
+                    if (chosen != null) { list.Add(chosen); label = chosen.Label; break; }
+                    list.AddRange(heatCpus);
+                    list.AddRange(heatGpus);
+                    label = list.Count > 1 ? "hottest of " + string.Join(", ", list.Select(d => d.Label).ToArray()) : (list.Count == 1 ? list[0].Label : null);
+                    break;
+
                 default: // System / case fan
                     list.AddRange(heatCpus);
                     list.AddRange(heatGpus);
@@ -308,6 +327,20 @@ namespace FanPilot
             bool anyEmergency = false;
             bool allReleased = true;
             var commanded = new List<float>();
+            var dutyThisTick = new Dictionary<string, List<float>>();
+            if (_learner != null)
+            {
+                foreach (DeviceReading d in cpus.Concat(gpus))
+                {
+                    if (d.IsIntegrated || d.TempApproximate) continue;
+                    float duty;
+                    SourceInput inp = InputFor(d);
+                    if (inp.Temp.HasValue && d.Load.HasValue && _deviceDuty.TryGetValue(d.Id, out duty))
+                        _learner.Observe(d.Id, d.Label, inp.Temp.Value, d.Load.Value, duty, dt);
+                }
+                if (DateTime.UtcNow >= _nextModelSave) { _nextModelSave = DateTime.UtcNow.AddMinutes(5); _learner.Save(); }
+            }
+            bool useAi = _learner != null && s.AiThermal && s.Mode == OperatingMode.Automatic;
             var snap = new SystemSnapshot
             {
                 Time = DateTime.Now,
@@ -319,7 +352,6 @@ namespace FanPilot
                 Preference = s.Preference,
                 CpuThrottling = cpus.Any(c => c.Throttling),
                 GpuThrottling = gpus.Any(g => g.Throttling),
-                PawnIoInstalled = HardwareMonitor.IsPawnIoInstalled(),
                 HardwareReady = true,
                 Error = _lastError
             };
@@ -353,6 +385,25 @@ namespace FanPilot
                     // even a fixed fan helps when anything overheats
                     if (overheating) target = 100f;
                 }
+                else if (role == FanRole.Curve)
+                {
+                    // user-drawn curve on the hottest followed source; smoothed by the same ramp limits
+                    float? desired = null;
+                    bool emergency = false;
+                    foreach (DeviceReading d in sources)
+                    {
+                        float? t = InputFor(d).Temp;
+                        if (!t.HasValue) continue;
+                        float duty = (cfg.Curve != null ? cfg : new FanConfig { Curve = FanConfig.DefaultCurve() }).CurveDuty(t.Value);
+                        if (t.Value >= Critical(d, s)) { duty = 100f; emergency = true; }
+                        if (!desired.HasValue || duty > desired.Value) desired = duty;
+                    }
+                    if (desired.HasValue)
+                    {
+                        target = st.Step(desired.Value, cpuP, dt, emergency, ch.LooksLikePump ? 50f : 0f, 100f, ch.HwMin, ch.HwMax);
+                        anyEmergency |= emergency;
+                    }
+                }
                 else
                 {
                     bool emergency = false;
@@ -362,7 +413,19 @@ namespace FanPilot
                     {
                         ProfileParams p = d.Kind == DeviceKind.Cpu ? cpuP : gpuP;
                         bool e;
-                        float? duty = st.Source(d.Id).Compute(InputFor(d), p, dt, out e);
+                        SourceInput inp = InputFor(d);
+                        float? ai = null;
+                        if (useAi && d.Load.HasValue && !d.TempApproximate)
+                        {
+                            ai = _learner.Recommend(d.Id, d.Load.Value, p.TargetTemp);
+                            if (!ai.HasValue && inp.Temp.HasValue)
+                            {
+                                // calibration: occasionally try a different speed to learn what the fans do
+                                float off = _learner.ExplorationOffset(d.Id, d.Load.Value, inp.Temp.Value, Critical(d, s));
+                                if (off != 0f && st.Output.HasValue) ai = Math.Max(0f, Math.Min(100f, st.Output.Value + off));
+                            }
+                        }
+                        float? duty = st.Source(d.Id).Compute(inp, p, dt, out e, ai);
                         emergency |= e;
                         if (duty.HasValue && (!desired.HasValue || duty.Value > desired.Value))
                         {
@@ -387,6 +450,15 @@ namespace FanPilot
                     commanded.Add(target.Value);
                     allReleased = false;
                 }
+                // what each heat source's fans are doing (for the thermal model); BIOS-controlled fans report their real duty
+                float? seen = target ?? ch.Duty;
+                if (seen.HasValue)
+                    foreach (DeviceReading d in sources)
+                    {
+                        List<float> l;
+                        if (!dutyThisTick.TryGetValue(d.Id, out l)) dutyThisTick[d.Id] = l = new List<float>();
+                        l.Add(seen.Value);
+                    }
                 else
                 {
                     Release(ch);
@@ -428,6 +500,10 @@ namespace FanPilot
             }
 
             snap.Emergency = anyEmergency;
+            _deviceDuty.Clear();
+            foreach (KeyValuePair<string, List<float>> kv in dutyThisTick) _deviceDuty[kv.Key] = kv.Value.Average();
+            snap.AiActive = useAi;
+            snap.DriverActive = _hw != null && _hw.DriverActive;
             if (commanded.Count > 0) snap.AverageCommandedDuty = commanded.Average();
             Publish(snap);
             return allReleased;
@@ -685,7 +761,7 @@ namespace FanPilot
                     Time = DateTime.Now, Cpus = cpus, Gpus = gpus,
                     Cpu = HardwareMonitor.Hottest(cpus) ?? cpus.FirstOrDefault(),
                     Gpu = HardwareMonitor.Hottest(gpus.Where(g => !g.IsIntegrated)) ?? gpus.FirstOrDefault(),
-                    Mode = s.Mode, Preference = s.Preference, HardwareReady = true, PawnIoInstalled = HardwareMonitor.IsPawnIoInstalled()
+                    Mode = s.Mode, Preference = s.Preference, HardwareReady = true
                 };
                 foreach (FanChannel ch in _hw.Channels)
                 {

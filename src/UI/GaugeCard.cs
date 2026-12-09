@@ -109,7 +109,7 @@ namespace FanPilot.UI
             }
 
             string name = _r == null ? "Not detected"
-                        : (_devices.Count > 1 && _throttling ? "throttling · " : "") + _r.Name + (_r.IsIntegrated ? " (integrated)" : "");
+                        : (_devices.Count > 1 && _throttling ? "throttling · " : "") + _r.Name + (_r.IsIntegrated ? " (integrated)" : "") + (_r.TempApproximate ? " · temp ≈ board sensor" : "");
             Theme.Text(g, name, Theme.Font(8.5f), _devices.Count > 1 && _throttling ? Theme.Danger : Theme.ForeFaint,
                 new RectangleF(nameX, inner.Y, Math.Max(0f, right - nameX), Theme.Sf(18)), Color2Align());
 

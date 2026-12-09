@@ -65,6 +65,7 @@ namespace FanPilot
         public string Label;       // "CPU", "CPU 2", "GPU 1", "iGPU"
         public bool IsIntegrated;  // GPU sharing the CPU's cooler: shown, but not a separate heat source
         public bool Throttling;    // filled in by the engine
+        public bool TempApproximate; // temperature comes from a motherboard thermal zone, not the chip itself
         public string Name;
         public float? Temp;
         public float? HotSpot;
@@ -81,6 +82,7 @@ namespace FanPilot
     public sealed class HardwareMonitor : IDisposable
     {
         private Computer _computer;
+        private SystemCounters _counters;
 
         public List<FanChannel> Channels { get; private set; }
         public List<MonitoredFan> ReadOnlyFans { get; private set; }
@@ -91,18 +93,39 @@ namespace FanPilot
             ReadOnlyFans = new List<MonitoredFan>();
         }
 
-        public void Open()
+        /// <summary>True when CPU sensors and motherboard fan headers are read through the PawnIO driver.</summary>
+        public bool DriverActive { get; private set; }
+
+        /// <summary>Whether the PawnIO driver (pawnio.eu, signed, open source) is installed on this PC.</summary>
+        public static bool PawnIoInstalled()
         {
+            try
+            {
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO"))
+                    return k != null;
+            }
+            catch { return false; }
+        }
+
+        public void Open(bool useDriver)
+        {
+            // CPU sensors and motherboard Super I/O chips (fan headers) need kernel access. FanPilot never
+            // installs a driver; when the user already has PawnIO installed and allows it, LibreHardwareMonitor
+            // uses it. Otherwise only GPUs (vendor APIs), USB fan/RGB controllers (HID) and Windows'
+            // own performance counters are used.
+            DriverActive = useDriver && PawnIoInstalled();
             _computer = new Computer
             {
-                IsCpuEnabled = true,
+                IsCpuEnabled = DriverActive,
                 IsGpuEnabled = true,
-                IsMotherboardEnabled = true,
+                IsMotherboardEnabled = DriverActive,
                 IsControllerEnabled = true
             };
             _computer.Open();
+            _counters = new SystemCounters();
             Update();
             Discover();
+            Log.Write("Kernel driver: " + (DriverActive ? "PawnIO" : useDriver ? "none installed (driver-free mode)" : "disabled in settings (driver-free mode)"));
             Log.Write("Hardware opened: " + string.Join(", ", AllHardware().Select(h => h.HardwareType + " '" + h.Name + "'").ToArray()));
             Log.Write("Controllable fans: " + Channels.Count + (Channels.Count > 0 ? " (" + string.Join(", ", Channels.Select(c => c.HardwareName + "/" + c.SensorName).ToArray()) + ")" : ""));
         }
@@ -112,6 +135,7 @@ namespace FanPilot
             if (_computer == null) return;
             try { _computer.Close(); } catch (Exception ex) { Log.Write("Close failed: " + ex.Message); }
             _computer = null;
+            if (_counters != null) { _counters.Dispose(); _counters = null; }
             Channels.Clear();
             ReadOnlyFans.Clear();
         }
@@ -216,6 +240,7 @@ namespace FanPilot
         /// <summary>All CPU packages (one per socket), in stable identifier order.</summary>
         public List<DeviceReading> ReadCpus()
         {
+            if (!DriverActive && _counters != null && _counters.Packages.Count > 0) return ReadCpusFromCounters();
             List<IHardware> cpus = AllHardware().Where(h => h.HardwareType == HardwareType.Cpu)
                                                 .OrderBy(h => h.Identifier.ToString(), StringComparer.Ordinal).ToList();
             var list = new List<DeviceReading>();
@@ -239,7 +264,45 @@ namespace FanPilot
                 r.Clock = Value(cpu, SensorType.Clock, "Cores (Average)");
                 if (!r.Clock.HasValue && coreClocks.Count > 0) r.Clock = coreClocks.Average();
                 if (coreClocks.Count > 0) r.MaxClock = coreClocks.Max();
+
+                // Without a kernel driver the chip's own clock and temperature sensors are unreadable;
+                // fall back to what Windows itself reports (single-socket systems only, as the counters are system-wide).
+                if (_counters != null && cpus.Count == 1)
+                {
+                    if (!r.Clock.HasValue) r.Clock = _counters.CpuClockMhz();
+                    if (!r.Temp.HasValue)
+                    {
+                        r.Temp = _counters.ThermalZoneC();
+                        r.TempApproximate = r.Temp.HasValue;
+                    }
+                }
                 list.Add(r);
+            }
+            return list;
+        }
+
+        /// <summary>Driver-free CPU readings: one per socket from Windows performance counters.</summary>
+        private List<DeviceReading> ReadCpusFromCounters()
+        {
+            var list = new List<DeviceReading>();
+            int n = _counters.Packages.Count;
+            // Without a driver the only temperature Windows gives is the board's ACPI thermal zone near the CPU.
+            // It can't be split per socket, so every socket gets it, marked approximate.
+            float? zone = _counters.ThermalZoneC();
+            for (int i = 0; i < n; i++)
+            {
+                SystemCounters.Package pk = _counters.Packages[i];
+                list.Add(new DeviceReading
+                {
+                    Id = "/cpu/" + i,
+                    Kind = DeviceKind.Cpu,
+                    Label = n == 1 ? "CPU" : "CPU " + (i + 1),
+                    Name = _counters.CpuName,
+                    Load = SystemCounters.Read(pk.Load) is float l ? Math.Max(0f, Math.Min(100f, l)) : (float?)null,
+                    Clock = SystemCounters.PackageClock(pk),
+                    Temp = zone,
+                    TempApproximate = zone.HasValue
+                });
             }
             return list;
         }
@@ -346,43 +409,5 @@ namespace FanPilot
             return Math.Max(a.Value, b.Value);
         }
 
-        /// <summary>
-        /// Recent LibreHardwareMonitor versions use the PawnIO driver for motherboard (Super I/O) access.
-        /// Checked by reflection so the app builds against library versions with or without it.
-        /// Returns null when the library doesn't expose the check.
-        /// </summary>
-        public static bool? IsPawnIoInstalled()
-        {
-            try
-            {
-                Type t = typeof(Computer).Assembly.GetType("LibreHardwareMonitor.PawnIo.PawnIo");
-                if (t == null) return null;
-                PropertyInfo p = t.GetProperty("IsInstalled", BindingFlags.Public | BindingFlags.Static);
-                if (p == null) return null;
-                return (bool)p.GetValue(null, null);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        /// <summary>Installed PawnIO version, or null if missing/unknown.</summary>
-        public static Version PawnIoVersion()
-        {
-            try
-            {
-                Type t = typeof(Computer).Assembly.GetType("LibreHardwareMonitor.PawnIo.PawnIo");
-                PropertyInfo p = t == null ? null : t.GetProperty("Version", BindingFlags.Public | BindingFlags.Static);
-                return p == null ? null : p.GetValue(null, null) as Version;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        public const string PawnIoDownloadUrl = "https://pawnio.eu/";
-        public const string PawnIoSetupUrl = "https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe";
     }
 }

@@ -82,7 +82,7 @@ namespace FanPilot
         }
 
         /// <returns>Desired duty 0..100, or null when the source has no temperature.</returns>
-        public float? Compute(SourceInput input, ProfileParams p, float dtSec, out bool emergency)
+        public float? Compute(SourceInput input, ProfileParams p, float dtSec, out bool emergency, float? aiDuty = null)
         {
             emergency = false;
             if (!input.Temp.HasValue || input.Temp.Value <= 0f || input.Temp.Value > 150f)
@@ -102,7 +102,21 @@ namespace FanPilot
                 return 100f;
             }
 
-            float duty = Curve(ts, p);
+            float duty;
+            if (aiDuty.HasValue)
+            {
+                // Learned thermal model: start from the lowest speed predicted to hold the target at this load,
+                // then correct for whatever the model got wrong (proportional on overshoot + slow trim).
+                float err = ts - p.TargetTemp;
+                _integral += p.IntegralGain * 0.5f * err * dtSec;
+                _integral = ProfileParams.Clamp(_integral, -15f, 25f);
+                duty = aiDuty.Value + 1.5f * Math.Max(0f, err) + _integral;
+                duty = Math.Max(duty, p.FloorDuty);
+                if (input.Throttling) { duty = Math.Max(duty, 85f); emergency = true; }
+                return ProfileParams.Clamp(duty, 0f, 100f);
+            }
+
+            duty = Curve(ts, p);
 
             // Feed-forward: heavy load means heat is coming — act before temperature climbs.
             if (input.Load.HasValue && ts > p.IdleTemp)
