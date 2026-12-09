@@ -12,7 +12,7 @@ A Windows system-tray app that keeps your PC cool or quiet, your way, and lights
 
 ## Download
 
-Get **`FanPilot-x.y.z.msi`** from the [latest release](https://github.com/HemWebNL/FanPilot/releases/latest) and run it. FanPilot then keeps itself up to date from this repository's releases.
+Get **`FanPilot-x.y.z.msi`** from the [latest release](https://github.com/HemWeb-NL/FanPilot/releases/latest) and run it. FanPilot then keeps itself up to date from this repository's releases.
 
 📖 **[User guide](docs/USER-GUIDE.md)**: every page, setting and lighting effect explained, with screenshots.
 

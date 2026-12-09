@@ -30,7 +30,7 @@ namespace FanPilot
     /// </summary>
     internal static class Updater
     {
-        public const string Repository = "HemWebNL/FanPilot";
+        public const string Repository = "HemWeb-NL/FanPilot";
         public static readonly string ReleasesPage = "https://github.com/" + Repository + "/releases";
 
         private static readonly HttpClient Http = CreateClient();

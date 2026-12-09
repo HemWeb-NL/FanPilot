@@ -16,7 +16,7 @@ FanPilot keeps your PC cool and quiet. It reads every CPU and GPU, chooses fan s
 
 ## Installing and updating
 
-1. Download `FanPilot-x.y.z.msi` from the [latest release](https://github.com/HemWebNL/FanPilot/releases/latest).
+1. Download `FanPilot-x.y.z.msi` from the [latest release](https://github.com/HemWeb-NL/FanPilot/releases/latest).
 2. Double-click it and follow the installer. Windows asks once for administrator rights, because FanPilot needs them to read sensors and set fan speeds.
 3. FanPilot starts, opens its dashboard, and from then on starts with Windows (quietly, in the tray, without a UAC prompt).
 
@@ -165,4 +165,4 @@ FanPilot never installs a kernel driver itself. PawnIO is a signed, open-source 
 - **The fans pulse up and down.** Run **Calibrate fans** once, or move the slider toward *Silent*.
 - **The MSI lighting stays off or flickers.** Close MSI Center / Mystic Light first, because only one program can drive the board's RGB at a time.
 - **OpenRGB devices are missing.** Start OpenRGB, enable *SDK Server* (port 6742), then reopen the Lighting page.
-- **Logs** are in `%AppData%\FanPilot\FanPilot.log`. Please attach them when you report a problem on [GitHub Issues](https://github.com/HemWebNL/FanPilot/issues).
+- **Logs** are in `%AppData%\FanPilot\FanPilot.log`. Please attach them when you report a problem on [GitHub Issues](https://github.com/HemWeb-NL/FanPilot/issues).
