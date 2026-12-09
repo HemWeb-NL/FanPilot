@@ -78,7 +78,7 @@ namespace FanPilot.UI
             _preview.SettingsFor = () => Current();
             _preview.BrightnessChanged += v => { _settings.Lighting.Brightness = v; Debounced(); };
             _preview.SyncChanged += on => { _settings.Lighting.SyncAll = on; if (on) _target = null; _save(); LoadEditor(); };
-            _preview.EnabledChanged += on => { _settings.Lighting.Enabled = on; _save(); };
+            _preview.LightingToggled += on => { _settings.Lighting.Enabled = on; _save(); };
             _preview.ProfileAction += OnProfileAction;
 
             _ai.Controls.Add(_prompt);
@@ -368,7 +368,7 @@ namespace FanPilot.UI
         public Func<EffectSettings> SettingsFor;
         public string TargetName = "";
         public event Action<int> BrightnessChanged;
-        public event Action<bool> SyncChanged, EnabledChanged;
+        public event Action<bool> SyncChanged, LightingToggled;
         public event Action<string, string> ProfileAction;
 
         private readonly Slider _bright = new Slider { Label = "Master brightness", Format = v => v + "%" };
@@ -387,7 +387,7 @@ namespace FanPilot.UI
             _bright.ValueChanged += delegate { Action<int> h = BrightnessChanged; if (h != null) h(_bright.Value); };
             _bright.ValueCommitted += delegate { Action<int> h = BrightnessChanged; if (h != null) h(_bright.Value); };
             _sync.CheckedChanged += delegate { Action<bool> h = SyncChanged; if (h != null) h(_sync.Checked); };
-            _on.CheckedChanged += delegate { Action<bool> h = EnabledChanged; if (h != null) h(_on.Checked); };
+            _on.CheckedChanged += delegate { Action<bool> h = LightingToggled; if (h != null) h(_on.Checked); };
             _profiles.Click += delegate { ShowProfiles(); };
         }
 

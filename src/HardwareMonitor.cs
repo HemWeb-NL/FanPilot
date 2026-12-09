@@ -160,12 +160,12 @@ namespace FanPilot
         public IEnumerable<IHardware> AllHardware()
         {
             if (_computer == null) yield break;
-            var stack = new Stack<IHardware>(_computer.Hardware.Reverse());
+            var stack = new Stack<IHardware>(Enumerable.Reverse(_computer.Hardware));
             while (stack.Count > 0)
             {
                 IHardware h = stack.Pop();
                 yield return h;
-                foreach (IHardware s in h.SubHardware.Reverse())
+                foreach (IHardware s in Enumerable.Reverse(h.SubHardware))
                     stack.Push(s);
             }
         }
