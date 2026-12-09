@@ -1,0 +1,30 @@
+# Builds FanPilot.exe and the MSI installer on GitHub's Windows runners.
+# Push this folder to a GitHub repository, then download "FanPilot-MSI" from the run's Artifacts.
+name: Build FanPilot
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build app
+        run: dotnet publish FanPilot.csproj -c Release -o publish -p:Version=1.1.0
+
+      - name: Build MSI
+        run: dotnet build installer/FanPilot.wixproj -c Release -p:ProductVersion=1.1.0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FanPilot-MSI
+          path: |
+            dist/**/*.msi
+            publish/FanPilot.exe

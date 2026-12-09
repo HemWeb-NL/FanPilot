@@ -8,7 +8,7 @@ Sensor reading and fan control use [LibreHardwareMonitorLib](https://github.com/
 
 ## Build the MSI installer (one time, a few minutes)
 
-**On your PC** (only one tool needed)
+**Option A — on your PC** (only one tool needed)
 
 1. Install the .NET 8 SDK: open a terminal and run `winget install Microsoft.DotNet.SDK.8`
 2. Open a **new** terminal window, unzip this folder, and double-click **`build.bat`**.
@@ -18,6 +18,8 @@ Sensor reading and fan control use [LibreHardwareMonitorLib](https://github.com/
 
 The MSI is built with the [WiX Toolset](https://wixtoolset.org) v5, which `build.bat` downloads automatically through NuGet. Nothing else to install.
 
+**Option B — in the cloud (nothing to install)**
+Push this folder to a GitHub repository. The included workflow (`.github/workflows/build.yml`) builds both files; download **FanPilot-MSI** from the run's *Artifacts*.
 
 ## Install
 
@@ -97,6 +99,7 @@ Every CPU package and GPU gets its own smoothing, adaptive trim and throttle det
 ```
 build.bat                 builds the app + MSI
 installer/                WiX v5 MSI project: Package.wxs (startup task, clean upgrade/uninstall), artwork, license
+.github/workflows/        cloud build alternative
 FanPilot.csproj           .NET 8 WinForms, single-file self-contained exe
 app.manifest              requests administrator, per-monitor DPI
 src/Program.cs            entry point, single instance, installer hooks (--register-startup, --exit)
