@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FanPilot Windows Installer package (WiX Toolset v5). -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="FanPilot"
+           Manufacturer="FanPilot"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="457807CF-872E-47CF-93DB-233BDF45ADA9"
+           Scope="perMachine"
+           Compressed="yes"
+           Language="1033">
+
+    <SummaryInformation Description="FanPilot - fan monitoring and automatic fan optimization" Manufacturer="FanPilot" />
+
+    <!-- Installing a newer version replaces the old one in place; downgrades are blocked. -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Launch Condition="VersionNT64" Message="FanPilot requires 64-bit Windows 10 or Windows 11." />
+
+    <!-- Apps & features entry -->
+    <Icon Id="FanPilot.exe" SourceFile="$(sys.SOURCEFILEDIR)..\FanPilot.ico" />
+    <Property Id="ARPPRODUCTICON" Value="FanPilot.exe" />
+    <Property Id="ARPCOMMENTS" Value="Fan monitoring and automatic fan optimization (silence or performance)" />
+
+    <!-- FanPilot is stopped gracefully by a custom action (fans go back to BIOS control first). -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+
+    <!-- Start with Windows. On by default; silent installs can opt out with AUTOSTART=0. -->
+    <Property Id="AUTOSTART" Value="1" Secure="yes" />
+
+    <!-- ===================================================== files -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="FanPilot" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="FanPilot" Level="1">
+      <ComponentGroupRef Id="AppComponents" />
+    </Feature>
+
+    <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
+      <Component Id="FanPilotExeComponent">
+        <File Id="FanPilotExe" Source="$(sys.SOURCEFILEDIR)..\publish\FanPilot.exe" KeyPath="yes">
+          <Shortcut Id="FanPilotStartMenu"
+                    Directory="ProgramMenuFolder"
+                    Name="FanPilot"
+                    Description="Fan monitoring and automatic fan optimization"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="FanPilot.exe"
+                    Advertise="yes" />
+        </File>
+      </Component>
+      <Component Id="ReadmeComponent">
+        <File Id="Readme" Source="$(sys.SOURCEFILEDIR)..\README.md" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- ===================================================== custom actions -->
+    <!-- Registers the "start at sign-in" task (elevated, no UAC prompt). FanPilot creates the task itself. -->
+    <SetProperty Id="FanPilotRegisterStartup"
+                 Value="&quot;[INSTALLFOLDER]FanPilot.exe&quot; --register-startup"
+                 Before="FanPilotRegisterStartup" Sequence="execute" />
+    <CustomAction Id="FanPilotRegisterStartup"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <!-- Removes the startup task on uninstall. -->
+    <SetProperty Id="FanPilotUnregisterStartup"
+                 Value="&quot;[INSTALLFOLDER]FanPilot.exe&quot; --unregister-startup"
+                 Before="FanPilotUnregisterStartup" Sequence="execute" />
+    <CustomAction Id="FanPilotUnregisterStartup"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <!-- Asks a running FanPilot to exit cleanly before files are replaced or removed. -->
+    <SetProperty Id="FanPilotStop"
+                 Value="&quot;[INSTALLFOLDER]FanPilot.exe&quot; --exit"
+                 Before="FanPilotStop" Sequence="execute" />
+    <CustomAction Id="FanPilotStop"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="FanPilotStop" After="InstallInitialize" Condition="Installed" />
+      <Custom Action="FanPilotUnregisterStartup" After="FanPilotStop" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="FanPilotRegisterStartup" After="InstallFiles" Condition="NOT Installed AND AUTOSTART=&quot;1&quot;" />
+    </InstallExecuteSequence>
+
+    <!-- ===================================================== wizard UI -->
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(sys.SOURCEFILEDIR)License.rtf" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)dialog.bmp" />
+
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="FanPilot starts automatically when you sign in to Windows and lives in the system tray (click ^ next to the clock if the icon is hidden)." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch FanPilot now" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+
+    <Property Id="WixShellExecTarget" Value="[#FanPilotExe]" />
+    <CustomAction Id="LaunchFanPilot"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec"
+                  Impersonate="yes" Return="ignore" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchFanPilot"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>
