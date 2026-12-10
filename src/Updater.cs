@@ -115,7 +115,7 @@ namespace FanPilot
         /// </summary>
         public static async Task InstallAsync(UpdateInfo u, IProgress<float> progress, CancellationToken ct)
         {
-            if (Interlocked.Exchange(ref _busy, 1) == 1) throw new InvalidOperationException("An update is already being installed.");
+            if (Interlocked.Exchange(ref _busy, 1) == 1) throw new InvalidOperationException(L.T("An update is already being installed."));
             try
             {
                 // %ProgramData%\FanPilot\updates is created by this elevated process and only writable by
@@ -151,7 +151,7 @@ namespace FanPilot
                 if (hash != u.Sha256)
                 {
                     try { File.Delete(part); } catch { }
-                    throw new InvalidDataException("The downloaded installer failed its SHA-256 check and was deleted.");
+                    throw new InvalidDataException(L.T("The downloaded installer failed its SHA-256 check and was deleted."));
                 }
                 if (File.Exists(msi)) File.Delete(msi);
                 File.Move(part, msi);

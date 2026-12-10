@@ -30,23 +30,25 @@ namespace FanPilot
 #endif
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                // UI language: the one chosen in Settings, otherwise the Windows display language (10 Dec 2026)
+                L.Apply(AppSettings.Load().Language);
                 Theme.Init();
 
                 if (!createdNew)
                 {
                     if (!Has(args, "--tray"))
-                        ModernDialog.Show("FanPilot is already running",
-                            "Look for the FanPilot icon in the system tray (click ^ next to the clock if it's hidden). Left-click it to open the dashboard.",
-                            new[] { "OK" }, 0);
+                        ModernDialog.Show(L.T("FanPilot is already running"),
+                            L.T("Look for the FanPilot icon in the system tray (click ^ next to the clock if it's hidden). Left-click it to open the dashboard."),
+                            new[] { L.T("OK") }, 0);
                     return 0;
                 }
 
                 if (!IsAdministrator())
                 {
                     // The manifest asks for elevation; this only happens if it was bypassed.
-                    int r = ModernDialog.Show("Administrator rights needed",
-                        "FanPilot needs administrator rights to read sensors and control fans.",
-                        new[] { "Cancel", "Restart as administrator" }, 1);
+                    int r = ModernDialog.Show(L.T("Administrator rights needed"),
+                        L.T("FanPilot needs administrator rights to read sensors and control fans."),
+                        new[] { L.T("Cancel"), L.T("Restart as administrator") }, 1);
                     if (r == 1)
                     {
                         try
@@ -107,8 +109,9 @@ namespace FanPilot
             Log.Write("Unhandled exception: " + ex);
             // Never leave fans stuck at a low software speed.
             if (_app != null) _app.EmergencyRelease();
-            MessageBox.Show("FanPilot hit an unexpected error and returned all fans to BIOS control.\n\n" + (ex != null ? ex.Message : "") +
-                            "\n\nDetails are in %AppData%\\FanPilot\\FanPilot.log", "FanPilot", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(L.T("FanPilot hit an unexpected error and returned all fans to BIOS control.") + "\n\n" + (ex != null ? ex.Message : "") +
+                            "\n\n" + L.T("Details are in %AppData%\\FanPilot\\FanPilot.log"), "FanPilot", MessageBoxButtons.OK, MessageBoxIcon.Error,
+                            MessageBoxDefaultButton.Button1, L.IsRtl ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0);
             Environment.Exit(1);
         }
     }

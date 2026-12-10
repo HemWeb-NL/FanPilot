@@ -17,7 +17,7 @@ namespace FanPilot.Lighting.Backends
         private readonly object _gate = new object();
         private DeviceWatcher _watcher;
         private List<LightDevice> _devices = new List<LightDevice>();
-        private string _status = "Off";
+        private string _status = L.N("Off");
 
         public string Name { get { return "Windows Dynamic Lighting"; } }
         public string Status { get { return _status; } }
@@ -25,7 +25,7 @@ namespace FanPilot.Lighting.Backends
 
         public void Poll(LightingSettings s)
         {
-            if (!s.DynamicLightingEnabled || !s.Enabled) { StopWatcher(s.DynamicLightingEnabled ? "Paused" : "Off"); return; }
+            if (!s.DynamicLightingEnabled || !s.Enabled) { StopWatcher(s.DynamicLightingEnabled ? L.N("Paused") : L.N("Off")); return; }
             if (_watcher != null) return;
             try
             {
@@ -34,12 +34,12 @@ namespace FanPilot.Lighting.Backends
                 _watcher.Removed += OnRemoved;
                 _watcher.EnumerationCompleted += (w, o) => UpdateStatus();
                 _watcher.Start();
-                _status = "Looking for devices…";
+                _status = L.N("Looking for devices…");
             }
             catch (Exception ex)
             {
                 _watcher = null;
-                _status = "Not available on this Windows version";
+                _status = L.N("Not available on this Windows version");
                 Log.Write("Dynamic Lighting unavailable: " + ex.Message);
             }
         }
@@ -70,7 +70,7 @@ namespace FanPilot.Lighting.Backends
         {
             int n;
             lock (_gate) n = _devices.Count;
-            _status = n == 0 ? "No Dynamic Lighting devices found" : n + " device" + (n == 1 ? "" : "s") + " (lit while FanPilot's window is active)";
+            _status = n == 0 ? L.N("No Dynamic Lighting devices found") : n + " device" + (n == 1 ? "" : "s") + " (lit while FanPilot's window is active)";
         }
 
         private void StopWatcher(string status)
@@ -84,7 +84,7 @@ namespace FanPilot.Lighting.Backends
             _status = status;
         }
 
-        public void Dispose() { StopWatcher("Off"); }
+        public void Dispose() { StopWatcher(L.N("Off")); }
 
         private sealed class LampDevice : LightDevice
         {

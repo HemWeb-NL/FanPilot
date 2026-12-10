@@ -5,6 +5,7 @@ A Windows system-tray app that keeps your PC cool or quiet, your way, and lights
 - **Fans:** monitors every CPU and GPU (temperature, clock, load) and automatically optimizes fan speeds toward your **Silence ↔ Performance** preference. You can also draw your own fan curves.
 - **Local AI:** a self-learning thermal model figures out how your PC heats up and goes straight to the quietest fan speed that holds your target. An optional local language model turns descriptions like *"slow ocean waves that turn red when the GPU is hot"* into lighting effects. Everything runs on your PC.
 - **RGB lighting:** 40 effects across motherboard RGB (MSI Mystic Light), Windows Dynamic Lighting devices and everything OpenRGB supports. Effects can react to temperatures, load, fan speed, music and the colors on your screen.
+- **20 languages:** English, Español, Français, Deutsch, Português (Brasil), Italiano, Nederlands, Polski, Türkçe, Русский, Українська, العربية, हिन्दी, Bahasa Indonesia, Tiếng Việt, ไทย, 日本語, 한국어, 简体中文 and 繁體中文. FanPilot follows your Windows display language; pick another one under Settings → Language.
 
 **No bundled driver.** FanPilot never installs a kernel driver. On its own it controls GPU fans (through the graphics driver) and USB fan hubs, and reads CPU clock and load from Windows. If the [PawnIO](https://pawnio.eu) driver is installed (it ships with tools like FanControl and LibreHardwareMonitor), FanPilot uses it for CPU temperatures and the motherboard fan headers: CPU fan, pump and case fans. You can switch this off under Settings → Hardware access; those fans then follow your BIOS curve.
 
@@ -27,7 +28,7 @@ Sensor reading uses [LibreHardwareMonitorLib](https://github.com/LibreHardwareMo
 1. Install the .NET 8 SDK: open a terminal and run `winget install Microsoft.DotNet.SDK.8`
 2. Open a **new** terminal window, unzip this folder, and double-click **`build.bat`**.
 3. You get:
-   - **`dist\FanPilot-1.3.0.msi`** — the Windows Installer package
+   - **`dist\FanPilot-1.4.0.msi`** — the Windows Installer package
    - `publish\FanPilot.exe` — a portable single-file version (no install needed)
 
 The MSI is built with the [WiX Toolset](https://wixtoolset.org) v5, which `build.bat` downloads automatically through NuGet. Nothing else to install.
@@ -37,16 +38,16 @@ Push this folder to a GitHub repository. The included workflow (`.github/workflo
 
 ## Publish a release (maintainers)
 
-1. Bump the version in `FanPilot.csproj`, `build.bat` and `installer/FanPilot.wixproj`, and add `docs/release-notes/vX.Y.Z.md`.
+1. Bump the version in `FanPilot.csproj`, `build.bat` and `installer/FanPilot.wixproj`, and add `docs/release-notes/vX.Y.Z.md`. If you added or changed UI texts, add them to every file in `src/Localization/lang/` and run `python tools/check_translations.py` (it must print `OK`).
 2. Commit, then tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
 3. The workflow builds the MSI and publishes a GitHub release with `SHA256SUMS.txt`. Every installed copy picks it up within 6 hours.
 
 ## Install
 
-Double-click `FanPilot-1.3.0.msi` (or deploy it silently with `msiexec /i FanPilot-1.3.0.msi /qn`). It:
+Double-click `FanPilot-1.4.0.msi` (or deploy it silently with `msiexec /i FanPilot-1.4.0.msi /qn`). It:
 
 - installs FanPilot to `C:\Program Files\FanPilot` and adds it to the Start menu and *Settings → Apps*;
-- **sets FanPilot to start automatically with Windows**. It launches about 10 seconds after you sign in, with admin rights and no UAC prompt, and sits in the system tray. To skip autostart in a silent install: `msiexec /i FanPilot-1.3.0.msi AUTOSTART=0`;
+- **sets FanPilot to start automatically with Windows**. It launches about 10 seconds after you sign in, with admin rights and no UAC prompt, and sits in the system tray. To skip autostart in a silent install: `msiexec /i FanPilot-1.4.0.msi AUTOSTART=0`;
 - offers to launch FanPilot when setup finishes.
 
 
@@ -160,5 +161,7 @@ src/Updater.cs            automatic updates from GitHub releases (SHA-256 verifi
 src/Lighting/             effects (40), render engine, audio + screen input, backends (MSI, OpenRGB, Dynamic Lighting)
 src/Ai/                   self-learning thermal model and the local effect assistant
 src/Settings.cs           settings + logging
+src/Localization/         L.T / L.F translation lookup; lang/<code>.json holds one file per language (English text → translation)
+tools/check_translations.py  checks that every language file has every text the code uses
 src/StartupManager.cs     start-with-Windows via Task Scheduler
 ```

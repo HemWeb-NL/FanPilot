@@ -13,7 +13,7 @@ namespace FanPilot.UI
         private readonly List<float?[]> _samples = new List<float?[]>();
         private int _hoverX = -1;
 
-        private readonly string[] Names = { "CPU", "GPU", "Fans" };
+        private readonly string[] Names = { "CPU", "GPU", L.T("Fans") };
 
         /// <summary>Legend names for the CPU / GPU lines (e.g. "CPU max" on multi-CPU systems).</summary>
         public void SetLabels(string cpu, string gpu)
@@ -40,7 +40,7 @@ namespace FanPilot.UI
 
         protected override void PaintCard(Graphics g, Rectangle inner)
         {
-            Heading(g, "Last 5 minutes", Theme.Accent2, inner.X, inner.Y);
+            Heading(g, L.T("Last 5 minutes"), Theme.Accent2, inner.X, inner.Y);
 
             // legend chips with live values (right aligned)
             float lx = inner.Right;
@@ -73,14 +73,14 @@ namespace FanPilot.UI
             for (int m = 5; m >= 0; m--)
             {
                 float x = plot.Right - m / 5f * plot.Width;
-                string label = m == 0 ? "now" : "−" + m + "m";
+                string label = m == 0 ? L.T("now") : L.F("−{0}m", m);
                 Size ls = Theme.Measure(label, Theme.Font(7.5f));
                 Theme.Text(g, label, Theme.Font(7.5f), Theme.ForeFaint, Math.Min(x - ls.Width / 2f, plot.Right - ls.Width), plot.Bottom + Theme.Sf(6));
             }
 
             if (_samples.Count < 2)
             {
-                Theme.Text(g, "Collecting data…", Theme.Font(9f), Theme.ForeFaint, plot, ContentAlignment.MiddleCenter);
+                Theme.Text(g, L.T("Collecting data…"), Theme.Font(9f), Theme.ForeFaint, plot, ContentAlignment.MiddleCenter);
                 return;
             }
 
@@ -100,7 +100,7 @@ namespace FanPilot.UI
                         g.DrawLine(pen, x, plot.Top, x, plot.Bottom);
                     var lines = new List<string>();
                     int secondsAgo = _samples.Count - 1 - idx;
-                    lines.Add(secondsAgo == 0 ? "now" : (secondsAgo / 60) + ":" + (secondsAgo % 60).ToString("00") + " ago");
+                    lines.Add(secondsAgo == 0 ? L.T("now") : L.F("{0} ago", (secondsAgo / 60) + ":" + (secondsAgo % 60).ToString("00")));
                     for (int s = 0; s < 3; s++)
                     {
                         float? v = _samples[idx][s];

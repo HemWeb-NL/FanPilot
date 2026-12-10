@@ -20,7 +20,7 @@ namespace FanPilot
         private readonly Ai.EffectAssistant _assistant = new Ai.EffectAssistant();
         private readonly Lighting.LightingEngine _lighting;
         private readonly NotifyIcon _tray;
-        private readonly ContextMenuStrip _menu;
+        private ContextMenuStrip _menu;
         private readonly Control _ui; // marshals engine events onto the UI thread
         private readonly Icon _appIcon;
         private DashboardForm _dashboard;
@@ -51,12 +51,13 @@ namespace FanPilot
             _tray = new NotifyIcon
             {
                 Icon = _appIcon,
-                Text = "FanPilot — starting…",
+                Text = "FanPilot — " + L.T("starting…"),
                 ContextMenuStrip = _menu,
                 Visible = true
             };
             _tray.DoubleClick += delegate { ShowDashboard(); };
             _tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) ShowDashboard(); };
+            L.Changed += OnLanguageChanged;
 
             _learner.Load();
             _engine = new Engine(_settings, _learner);
@@ -81,7 +82,7 @@ namespace FanPilot
             {
                 _settings.FirstRunDone = true;
                 _settings.Save();
-                Balloon("FanPilot is running", "It lives in the system tray. Click the icon for the dashboard; right-click for quick settings.", ToolTipIcon.Info);
+                Balloon(L.T("FanPilot is running"), L.T("It lives in the system tray. Click the icon for the dashboard; right-click for quick settings."), ToolTipIcon.Info);
                 openDashboard = true;
             }
             if (openDashboard) ShowDashboard();
@@ -111,7 +112,7 @@ namespace FanPilot
             catch (Exception ex)
             {
                 Log.Write("Update check failed: " + ex.Message);
-                if (manual) Balloon("Couldn't check for updates", "GitHub could not be reached. Try again later.", ToolTipIcon.Warning);
+                if (manual) Balloon(L.T("Couldn't check for updates"), L.T("GitHub could not be reached. Try again later."), ToolTipIcon.Warning);
                 return;
             }
             if (_exiting) return;
@@ -119,13 +120,13 @@ namespace FanPilot
             RefreshUpdateItem();
             if (u == null)
             {
-                if (manual) Balloon("FanPilot is up to date", "You have the latest version (" + Updater.CurrentVersion + ").", ToolTipIcon.Info);
+                if (manual) Balloon(L.T("FanPilot is up to date"), L.F("You have the latest version ({0}).", Updater.CurrentVersion), ToolTipIcon.Info);
                 return;
             }
             Log.Write("Update available: " + u.Version);
             if (_settings.AutoInstallUpdates && !manual && !_engine.IsCalibrating) InstallUpdate(u);
             else if (manual) InstallUpdate(u);
-            else Balloon("FanPilot " + u.Version + " is available", "Click here to install it. FanPilot restarts by itself in about a minute.", ToolTipIcon.Info);
+            else Balloon(L.F("FanPilot {0} is available", u.Version), L.T("Click here to install it. FanPilot restarts by itself in about a minute."), ToolTipIcon.Info);
         }
 
         private async void InstallUpdate(UpdateInfo u)
@@ -133,7 +134,7 @@ namespace FanPilot
             if (_updating || _exiting) return;
             _updating = true;
             RefreshUpdateItem();
-            Balloon("Updating FanPilot to " + u.Version, "Downloading the update. Your fans go back to BIOS control for a few seconds while it installs.", ToolTipIcon.Info);
+            Balloon(L.F("Updating FanPilot to {0}", u.Version), L.T("Downloading the update. Your fans go back to BIOS control for a few seconds while it installs."), ToolTipIcon.Info);
             try
             {
                 using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(15)))
@@ -145,16 +146,16 @@ namespace FanPilot
                 Log.Write("Update failed: " + ex);
                 _updating = false;
                 RefreshUpdateItem();
-                Balloon("Update failed", ex.Message, ToolTipIcon.Error);
+                Balloon(L.T("Update failed"), ex.Message, ToolTipIcon.Error);
             }
         }
 
         private void RefreshUpdateItem()
         {
             if (_updateItem == null) return;
-            if (_updating) { _updateItem.Text = "Installing update…"; _updateItem.Enabled = false; }
-            else if (_pendingUpdate != null) { _updateItem.Text = "Install FanPilot " + _pendingUpdate.Version; _updateItem.Enabled = true; }
-            else { _updateItem.Text = "Check for updates"; _updateItem.Enabled = true; }
+            if (_updating) { _updateItem.Text = L.T("Installing update…"); _updateItem.Enabled = false; }
+            else if (_pendingUpdate != null) { _updateItem.Text = L.F("Install FanPilot {0}", _pendingUpdate.Version); _updateItem.Enabled = true; }
+            else { _updateItem.Text = L.T("Check for updates"); _updateItem.Enabled = true; }
         }
 
         /// <summary>Lets the installer / uninstaller ask a running instance to exit cleanly (fans back to BIOS).</summary>
@@ -183,37 +184,37 @@ namespace FanPilot
             // one read-only line per CPU and GPU is inserted at the top when the menu opens (see RefreshMenu)
             m.Items.Add(new ToolStripSeparator());
 
-            _silent = new ToolStripMenuItem("Silent", null, delegate { SetPreference(10); });
-            _balanced = new ToolStripMenuItem("Balanced", null, delegate { SetPreference(50); });
-            _performance = new ToolStripMenuItem("Performance", null, delegate { SetPreference(90); });
-            _custom = new ToolStripMenuItem("Custom") { Enabled = false };
+            _silent = new ToolStripMenuItem(L.T("Silent"), null, delegate { SetPreference(10); });
+            _balanced = new ToolStripMenuItem(L.T("Balanced"), null, delegate { SetPreference(50); });
+            _performance = new ToolStripMenuItem(L.T("Performance"), null, delegate { SetPreference(90); });
+            _custom = new ToolStripMenuItem(L.T("Custom")) { Enabled = false };
             m.Items.AddRange(new ToolStripItem[] { _silent, _balanced, _performance, _custom });
             m.Items.Add(new ToolStripSeparator());
 
-            _auto = new ToolStripMenuItem("Automatic optimization", null, delegate { SetMode(OperatingMode.Automatic); });
-            _full = new ToolStripMenuItem("Full speed", null, delegate { SetMode(OperatingMode.FullSpeed); });
-            _bios = new ToolStripMenuItem("BIOS / default control", null, delegate { SetMode(OperatingMode.BiosDefault); });
+            _auto = new ToolStripMenuItem(L.T("Automatic optimization"), null, delegate { SetMode(OperatingMode.Automatic); });
+            _full = new ToolStripMenuItem(L.T("Full speed"), null, delegate { SetMode(OperatingMode.FullSpeed); });
+            _bios = new ToolStripMenuItem(L.T("BIOS / default control"), null, delegate { SetMode(OperatingMode.BiosDefault); });
             m.Items.AddRange(new ToolStripItem[] { _auto, _full, _bios });
             m.Items.Add(new ToolStripSeparator());
 
-            var open = new ToolStripMenuItem("Open dashboard", null, delegate { ShowDashboard(); });
+            var open = new ToolStripMenuItem(L.T("Open dashboard"), null, delegate { ShowDashboard(); });
             open.Font = Theme.Semi(9.5f);
-            _calibrate = new ToolStripMenuItem("Calibrate fans…", null, delegate { ToggleCalibration(); });
-            _startup = new ToolStripMenuItem("Start with Windows", null, delegate { ToggleStartup(); });
-            _showTemp = new ToolStripMenuItem("Show temperature in tray icon", null, delegate
+            _calibrate = new ToolStripMenuItem(L.T("Calibrate fans…"), null, delegate { ToggleCalibration(); });
+            _startup = new ToolStripMenuItem(L.T("Start with Windows"), null, delegate { ToggleStartup(); });
+            _showTemp = new ToolStripMenuItem(L.T("Show temperature in tray icon"), null, delegate
             {
                 _settings.ShowTempInTray = !_settings.ShowTempInTray;
                 SettingsChanged();
                 _trayIconKey = null;
                 if (_last != null) UpdateTray(_last);
             });
-            _updateItem = new ToolStripMenuItem("Check for updates", null, delegate
+            _updateItem = new ToolStripMenuItem(L.T("Check for updates"), null, delegate
             {
                 if (_pendingUpdate != null) InstallUpdate(_pendingUpdate); else CheckForUpdates(true);
             });
             m.Items.AddRange(new ToolStripItem[] { open, _calibrate, _startup, _showTemp, _updateItem });
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(new ToolStripMenuItem("Exit (fans back to BIOS control)", null, delegate { ExitApp(); }));
+            m.Items.Add(new ToolStripMenuItem(L.T("Exit (fans back to BIOS control)"), null, delegate { ExitApp(); }));
 
             DarkMenuRenderer.StyleItems(m.Items);
             m.Opening += delegate { RefreshMenu(); };
@@ -230,11 +231,11 @@ namespace FanPilot
             if (s != null) { devices.AddRange(s.Cpus); devices.AddRange(s.Gpus); }
             if (devices.Count == 0)
             {
-                _deviceLines.Add(new ToolStripMenuItem("CPU  not detected") { Enabled = false });
-                _deviceLines.Add(new ToolStripMenuItem("GPU  not detected") { Enabled = false });
+                _deviceLines.Add(new ToolStripMenuItem("CPU  " + L.T("not detected")) { Enabled = false });
+                _deviceLines.Add(new ToolStripMenuItem("GPU  " + L.T("not detected")) { Enabled = false });
             }
             foreach (DeviceReading d in devices)
-                _deviceLines.Add(new ToolStripMenuItem(d.Label + "  " + DeviceLine(d) + (d.Throttling ? "  · throttling" : "")) { Enabled = false });
+                _deviceLines.Add(new ToolStripMenuItem(d.Label + "  " + DeviceLine(d) + (d.Throttling ? "  · " + L.T("throttling") : "")) { Enabled = false });
             for (int i = 0; i < _deviceLines.Count; i++)
             {
                 _deviceLines[i].ForeColor = Theme.Fore;
@@ -246,26 +247,26 @@ namespace FanPilot
             _balanced.Checked = p == 50;
             _performance.Checked = p == 90;
             _custom.Visible = !(_silent.Checked || _balanced.Checked || _performance.Checked);
-            _custom.Text = "Custom: " + AppSettings.PresetName(p) + " (" + p + ")";
+            _custom.Text = L.F("Custom: {0} ({1})", AppSettings.PresetName(p), p);
             _custom.Checked = _custom.Visible;
 
             _auto.Checked = _settings.Mode == OperatingMode.Automatic;
             _full.Checked = _settings.Mode == OperatingMode.FullSpeed;
             _bios.Checked = _settings.Mode == OperatingMode.BiosDefault;
 
-            _calibrate.Text = _engine.IsCalibrating ? "Cancel calibration" : "Calibrate fans…";
+            _calibrate.Text = _engine.IsCalibrating ? L.T("Cancel calibration") : L.T("Calibrate fans…");
             _startup.Checked = StartupManager.IsEnabled();
             _showTemp.Checked = _settings.ShowTempInTray;
         }
 
         private static string DeviceLine(DeviceReading r)
         {
-            if (r == null) return "not detected";
+            if (r == null) return L.T("not detected");
             var parts = new List<string>();
             if (r.Temp.HasValue) parts.Add(r.Temp.Value.ToString("0") + " °C");
             if (r.Clock.HasValue) parts.Add(DashboardForm.FormatClock(r.Clock.Value));
-            if (r.Load.HasValue) parts.Add(r.Load.Value.ToString("0") + "% load");
-            return parts.Count > 0 ? string.Join(" · ", parts.ToArray()) : "no sensors";
+            if (r.Load.HasValue) parts.Add(L.F("{0}% load", r.Load.Value.ToString("0")));
+            return parts.Count > 0 ? string.Join(" · ", parts.ToArray()) : L.T("no sensors");
         }
 
         private void SetPreference(int value)
@@ -295,7 +296,7 @@ namespace FanPilot
             bool ok = StartupManager.IsEnabled()
                 ? StartupManager.Disable()
                 : StartupManager.Enable(Application.ExecutablePath);
-            if (!ok) Balloon("Could not change startup setting", "See FanPilot.log in %AppData%\\FanPilot for details.", ToolTipIcon.Error);
+            if (!ok) Balloon(L.T("Could not change startup setting"), L.T("See FanPilot.log in %AppData%\\FanPilot for details."), ToolTipIcon.Error);
         }
 
         // ------------------------------------------------------------------ calibration
@@ -307,17 +308,16 @@ namespace FanPilot
                 _engine.CancelCalibration();
                 return;
             }
-            int answer = ModernDialog.Show("Calibrate fans",
-                "FanPilot will run each fan from full speed down to a stop and back up to learn:\n\n" +
-                "•  the lowest speed where it still spins reliably (its quietest usable setting)\n" +
-                "•  the speed above which it only gets louder, not faster\n\n" +
-                "Takes about 1–2 minutes and will be audible. Close games and heavy apps first. " +
-                "Pumps are skipped, CPU fans never go below 10%, and calibration stops automatically if anything gets warm.",
-                new[] { "Not now", "Start calibration" }, 1, _appIcon);
+            int answer = ModernDialog.Show(L.T("Calibrate fans"),
+                L.T("FanPilot will run each fan from full speed down to a stop and back up to learn:") + "\n\n" +
+                "•  " + L.T("the lowest speed where it still spins reliably (its quietest usable setting)") + "\n" +
+                "•  " + L.T("the speed above which it only gets louder, not faster") + "\n\n" +
+                L.T("Takes about 1–2 minutes and will be audible. Close games and heavy apps first. Pumps are skipped, CPU fans never go below 10%, and calibration stops automatically if anything gets warm."),
+                new[] { L.T("Not now"), L.T("Start calibration") }, 1, _appIcon);
             if (answer == 1)
             {
                 _engine.StartCalibration();
-                Balloon("Calibrating fans", "Fans will speed up and slow down for a minute or two.", ToolTipIcon.Info);
+                Balloon(L.T("Calibrating fans"), L.T("Fans will speed up and slow down for a minute or two."), ToolTipIcon.Info);
             }
         }
 
@@ -325,7 +325,7 @@ namespace FanPilot
         {
             if (error != null)
             {
-                Balloon("Calibration", error, ToolTipIcon.Warning);
+                Balloon(L.T("Calibration"), error, ToolTipIcon.Warning);
                 return;
             }
             foreach (CalibrationResult r in results)
@@ -339,8 +339,8 @@ namespace FanPilot
             }
             SettingsChanged();
             int bad = results.Count(r => r.Unresponsive);
-            Balloon("Calibration complete",
-                results.Count + " fan(s) measured." + (bad > 0 ? " " + bad + " didn't respond to speed control and will be left to the BIOS (check the header's PWM/DC mode in BIOS)." : ""),
+            Balloon(L.T("Calibration complete"),
+                L.F("{0} fan(s) measured.", results.Count) + (bad > 0 ? " " + L.F("{0} didn't respond to speed control and will be left to the BIOS (check the header's PWM/DC mode in BIOS).", bad) : ""),
                 bad > 0 ? ToolTipIcon.Warning : ToolTipIcon.Info);
         }
 
@@ -363,12 +363,12 @@ namespace FanPilot
             string gpuName = s.Gpu != null && s.Gpus.Count > 1 ? s.Gpu.Label : "GPU";
 
             string mode = s.Mode == OperatingMode.Automatic ? AppSettings.PresetName(s.Preference)
-                        : s.Mode == OperatingMode.FullSpeed ? "Full speed" : "BIOS control";
-            if (s.Calibration != null) mode = "Calibrating";
+                        : s.Mode == OperatingMode.FullSpeed ? L.T("Full speed") : L.T("BIOS control");
+            if (s.Calibration != null) mode = L.T("Calibrating");
             string tip = "FanPilot · " + mode;
             if (cpu.HasValue) tip += "\n" + cpuName + " " + cpu.Value.ToString("0") + "°C" + (s.Cpu.Clock.HasValue ? " " + DashboardForm.FormatClock(s.Cpu.Clock.Value) : "");
             if (gpu.HasValue) tip += "\n" + gpuName + " " + gpu.Value.ToString("0") + "°C" + (s.Gpu.Clock.HasValue ? " " + DashboardForm.FormatClock(s.Gpu.Clock.Value) : "");
-            if (s.AverageCommandedDuty.HasValue) tip += "\nFans " + s.AverageCommandedDuty.Value.ToString("0") + "%";
+            if (s.AverageCommandedDuty.HasValue) tip += "\n" + L.T("Fans") + " " + s.AverageCommandedDuty.Value.ToString("0") + "%";
             _tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
 
             // Icon: hottest temperature, colored by how close it is to its limit.
@@ -502,6 +502,31 @@ namespace FanPilot
             }
         }
 
+        /// <summary>The language was switched in Settings: rebuild the tray menu and reopen the dashboard in the new language (10 Dec 2026).</summary>
+        private void OnLanguageChanged()
+        {
+            Post(() =>
+            {
+                if (_exiting) return;
+                Theme.ResetFonts();
+                ContextMenuStrip old = _menu;
+                _deviceLines.Clear();
+                _menu = BuildMenu();
+                _tray.ContextMenuStrip = _menu;
+                RefreshUpdateItem();
+                old.Dispose();
+                if (_last != null) UpdateTray(_last);
+                if (_dashboard != null && !_dashboard.IsDisposed)
+                {
+                    bool visible = _dashboard.Visible;
+                    int page = _dashboard.CurrentPage;
+                    _dashboard.Close();
+                    _dashboard = null;
+                    if (visible) { ShowDashboard(); if (_dashboard != null) _dashboard.ShowPage(page); }
+                }
+            });
+        }
+
         private void Balloon(string title, string text, ToolTipIcon icon)
         {
             if (_exiting) return;
@@ -553,6 +578,7 @@ namespace FanPilot
         {
             if (_exiting) return;
             _exiting = true;
+            L.Changed -= OnLanguageChanged;
             if (_updateTimer != null) _updateTimer.Stop();
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             SystemEvents.SessionEnding -= OnSessionEnding;

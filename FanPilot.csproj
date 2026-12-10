@@ -13,7 +13,7 @@
     <RootNamespace>FanPilot</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>FanPilot.ico</ApplicationIcon>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Product>FanPilot</Product>
     <Description>Tray fan controller with automatic silence/performance optimization</Description>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -40,6 +40,11 @@
     <PackageReference Include="OpenRGB.NET" Version="3.1.1" />
     <!-- Local AI effect assistant: ONNX Runtime GenAI with DirectML (GPU) / CPU, MIT -->
     <PackageReference Include="Microsoft.ML.OnnxRuntimeGenAI.DirectML" Version="0.14.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UI translations: one JSON file per language (English text → translation), read by src/Localization/L.cs -->
+    <EmbeddedResource Include="src\Localization\lang\*.json" LogicalName="lang.%(Filename).json" />
   </ItemGroup>
 
 </Project>

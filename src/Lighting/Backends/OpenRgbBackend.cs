@@ -19,7 +19,7 @@ namespace FanPilot.Lighting.Backends
         private readonly List<LightDevice> _devices = new List<LightDevice>();
         private DateTime _nextTry = DateTime.MinValue, _nextCountCheck = DateTime.MinValue;
         private int _knownCount = -1;
-        private string _status = "Waiting for OpenRGB";
+        private string _status = L.N("Waiting for OpenRGB");
 
         public string Name { get { return "OpenRGB"; } }
         public string Status { get { return _status; } }
@@ -29,10 +29,10 @@ namespace FanPilot.Lighting.Backends
         {
             if (!s.OpenRgbEnabled || !s.Enabled)
             {
-                Drop(s.OpenRgbEnabled ? "Paused" : "Off");
+                Drop(s.OpenRgbEnabled ? L.N("Paused") : L.N("Off"));
                 return;
             }
-            if (_client != null && _devices.Any(d => !d.Connected)) Drop("Connection lost, retrying…");
+            if (_client != null && _devices.Any(d => !d.Connected)) Drop(L.N("Connection lost, retrying…"));
 
             if (_client == null)
             {
@@ -47,7 +47,7 @@ namespace FanPilot.Lighting.Backends
             {
                 _nextCountCheck = DateTime.UtcNow.AddSeconds(5);
                 int count;
-                if (!Guard(() => _client.GetControllerCount(), 1500, out count)) { Drop("OpenRGB stopped responding, retrying…"); return; }
+                if (!Guard(() => _client.GetControllerCount(), 1500, out count)) { Drop(L.N("OpenRGB stopped responding, retrying…")); return; }
                 if (count != _knownCount) Enumerate(s);
             }
         }
@@ -61,7 +61,7 @@ namespace FanPilot.Lighting.Backends
                 if (!Guard(() => { c.Connect(); return true; }, 2000, out ok) || !c.Connected)
                 {
                     try { c.Dispose(); } catch { }
-                    _status = "Not running. Start OpenRGB with its SDK server on";
+                    _status = L.N("Not running. Start OpenRGB with its SDK server on");
                     return;
                 }
                 _client = c;
@@ -69,7 +69,7 @@ namespace FanPilot.Lighting.Backends
             }
             catch (Exception)
             {
-                _status = "Not running. Start OpenRGB with its SDK server on";
+                _status = L.N("Not running. Start OpenRGB with its SDK server on");
                 _client = null;
             }
         }
@@ -77,7 +77,7 @@ namespace FanPilot.Lighting.Backends
         private void Enumerate(LightingSettings s)
         {
             Device[] list;
-            if (!Guard(() => _client.GetAllControllerData(), 4000, out list)) { Drop("OpenRGB stopped responding, retrying…"); return; }
+            if (!Guard(() => _client.GetAllControllerData(), 4000, out list)) { Drop(L.N("OpenRGB stopped responding, retrying…")); return; }
             foreach (LightDevice d in _devices) d.Dispose();
             _devices.Clear();
             _knownCount = list.Length;
@@ -92,7 +92,7 @@ namespace FanPilot.Lighting.Backends
                 Guard(() => { _client.SetCustomMode(index); return true; }, 1500, out ok);
                 _devices.Add(new OrgbDevice(this, index, dev));
             }
-            _status = _devices.Count == 0 ? "Connected, no RGB devices found" : "Connected: " + _devices.Count + " device" + (_devices.Count == 1 ? "" : "s");
+            _status = _devices.Count == 0 ? L.N("Connected, no RGB devices found") : "Connected: " + _devices.Count + " device" + (_devices.Count == 1 ? "" : "s");
         }
 
         internal bool Send(int index, OrgbColor[] colors)
@@ -128,7 +128,7 @@ namespace FanPilot.Lighting.Backends
             }
         }
 
-        public void Dispose() { Drop("Off"); }
+        public void Dispose() { Drop(L.N("Off")); }
 
         private sealed class OrgbDevice : LightDevice
         {
@@ -143,7 +143,7 @@ namespace FanPilot.Lighting.Backends
                 _index = index;
                 _ledCount = d.Leds.Length;
                 Key = "openrgb:" + (d.Name ?? "Device") + "|" + (d.Location ?? index.ToString());
-                Name = d.Name ?? "OpenRGB device";
+                Name = d.Name ?? L.N("OpenRGB device");
                 Backend = "OpenRGB";
                 Note = d.Type.ToString();
                 MaxFps = 30;
@@ -159,7 +159,7 @@ namespace FanPilot.Lighting.Backends
                 if (Zones.Count == 0 || used != _ledCount)
                 {
                     Zones.Clear();
-                    Zones.Add(new LightZone { Name = "All LEDs", LedCount = _ledCount, Kind = _ledCount == 1 ? ZoneKind.Single : ZoneKind.Linear });
+                    Zones.Add(new LightZone { Name = L.N("All LEDs"), LedCount = _ledCount, Kind = _ledCount == 1 ? ZoneKind.Single : ZoneKind.Linear });
                 }
             }
 

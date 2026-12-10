@@ -53,7 +53,7 @@ namespace FanPilot.Ai
             Directory.CreateDirectory(ModelDir);
             using (var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true }) { Timeout = TimeSpan.FromHours(3) })
             {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("FanPilot/1.2");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("FanPilot/" + Updater.CurrentVersion);
                 long doneBefore = 0;
                 foreach (string file in Files)
                 {
@@ -149,7 +149,7 @@ namespace FanPilot.Ai
                         Unload();
                     }
                 }
-                throw new InvalidOperationException("the local model could not be loaded");
+                throw new InvalidOperationException(L.T("the local model could not be loaded"));
             }
         }
 
@@ -212,7 +212,7 @@ namespace FanPilot.Ai
             sb.AppendLine("Fields: effect (one id from the list), colors (1-6 hex colors like \"#FF8800\"), speed 0-100, brightness 0-100,");
             sb.AppendLine("size 0-100 (width of waves/tails), density 0-100 (how many sparks/drops), direction (forward, reverse, center_out, inward),");
             sb.AppendLine("react {source: none|hottest_temp|cpu_temp|gpu_temp|cpu_load|gpu_load|fan_speed|audio_level|audio_bass,");
-            sb.AppendLine("mode: tint|brightness|speed|hue_shift, color: hex, from: number, to: number, strength 0-100}, explanation (one short sentence).");
+            sb.AppendLine("mode: tint|brightness|speed|hue_shift, color: hex, from: number, to: number, strength 0-100}, explanation (one short sentence, written in " + L.Current.EnglishName + ").");
             sb.AppendLine("Temperatures are in °C (typical from 45 to 85); loads and audio in percent. Use react when the user mentions temperature, load, fans or music.");
             sb.AppendLine("Effects:");
             foreach (EffectInfo e in Effects.All) sb.AppendLine("- " + e.Id + ": " + e.Name + ". " + e.Description);
@@ -282,7 +282,7 @@ namespace FanPilot.Ai
                         if (s.ReactTo <= s.ReactFrom) s.ReactTo = s.ReactFrom + 10;
                     }
                     LightingSettings.SanitizeEffect(s);
-                    return new AssistantResult { Effect = s, Explanation = Str(r, "explanation", "Here's your effect.") };
+                    return new AssistantResult { Effect = s, Explanation = Str(r, "explanation", L.T("Here's your effect.")) };
                 }
             }
             catch
@@ -422,8 +422,9 @@ namespace FanPilot.Ai
                 s.React = ReactSource.AudioBass; s.ReactMode = ReactMode.Brightness; s.ReactFrom = 5; s.ReactTo = 80; s.ReactStrength = 75;
             }
             LightingSettings.SanitizeEffect(s);
-            string expl = Effects.Get(effect).Name + (s.React != ReactSource.None ? ", reacting to " + Describe(s.React) : "") +
-                          ". (Built-in parser; download the local AI model in the AI tab for free-form descriptions.)";
+            string name = L.T(Effects.Get(effect).Name);
+            string expl = (s.React != ReactSource.None ? L.F("{0}, reacting to {1}.", name, L.T(Describe(s.React))) : name + ".") + " " +
+                          L.T("(Built-in parser; download the local AI model in the AI tab for free-form descriptions.)");
             return new AssistantResult { Effect = s, Explanation = expl, UsedModel = false };
         }
 
@@ -431,12 +432,14 @@ namespace FanPilot.Ai
         {
             switch (r)
             {
-                case ReactSource.GpuTemp: return "GPU temperature";
-                case ReactSource.CpuTemp: return "CPU temperature";
-                case ReactSource.HottestTemp: return "temperature";
-                case ReactSource.CpuLoad: return "CPU load";
-                case ReactSource.GpuLoad: return "GPU load";
-                case ReactSource.AudioBass: return "the music";
+                case ReactSource.GpuTemp: return L.N("GPU temperature");
+                case ReactSource.CpuTemp: return L.N("CPU temperature");
+                case ReactSource.HottestTemp: return L.N("temperature");
+                case ReactSource.CpuLoad: return L.N("CPU load");
+                case ReactSource.GpuLoad: return L.N("GPU load");
+                case ReactSource.AudioBass: return L.N("the music");
+                case ReactSource.AudioLevel: return L.N("the music");
+                case ReactSource.FanSpeed: return L.N("fan speed");
                 default: return r.ToString();
             }
         }

@@ -210,11 +210,10 @@ namespace FanPilot
             _hw.Open(CurrentSettings().UsePawnIo);
             if (_hw.Channels.Count == 0)
             {
-                RaiseNotify("No controllable fans",
+                RaiseNotify(L.T("No controllable fans"),
                     _hw.DriverActive
-                        ? "No fan headers could be controlled. Check the log in %AppData%\\FanPilot."
-                        : "Motherboard fan headers need the PawnIO driver (pawnio.eu), which isn't installed or is turned off in Settings. " +
-                          "GPU fans and USB fan hubs can still be controlled, and lighting works as usual.");
+                        ? L.T("No fan headers could be controlled. Check the log in %AppData%\\FanPilot.")
+                        : L.T("Motherboard fan headers need the PawnIO driver (pawnio.eu), which isn't installed or is turned off in Settings. GPU fans and USB fan hubs can still be controlled, and lighting works as usual."));
             }
         }
 
@@ -273,7 +272,7 @@ namespace FanPilot
             {
                 case FanRole.Cpu:
                     if (chosen != null && chosen.Kind == DeviceKind.Cpu) { list.Add(chosen); label = chosen.Label; }
-                    else { list.AddRange(heatCpus); label = heatCpus.Count > 1 ? "hottest CPU" : "CPU"; }
+                    else { list.AddRange(heatCpus); label = heatCpus.Count > 1 ? L.N("hottest CPU") : "CPU"; }
                     if (list.Count == 0) { list.AddRange(heatGpus); label = "GPU (no CPU sensor)"; }
                     break;
 
@@ -281,7 +280,7 @@ namespace FanPilot
                     DeviceReading owner = ch.OwnerDeviceId == null ? null : heatGpus.FirstOrDefault(g => g.Id == ch.OwnerDeviceId);
                     if (chosen != null && chosen.Kind == DeviceKind.Gpu) { list.Add(chosen); label = chosen.Label; }
                     else if (owner != null && cfg.SourceId != AllDevices) { list.Add(owner); label = owner.Label; }
-                    else { list.AddRange(heatGpus); label = heatGpus.Count > 1 ? "hottest GPU" : "GPU"; }
+                    else { list.AddRange(heatGpus); label = heatGpus.Count > 1 ? L.N("hottest GPU") : "GPU"; }
                     if (list.Count == 0) { list.AddRange(heatCpus); label = "CPU (no GPU sensor)"; }
                     break;
 
@@ -315,8 +314,8 @@ namespace FanPilot
                 && (DateTime.Now - _lastThrottleNotice).TotalMinutes > 15)
             {
                 _lastThrottleNotice = DateTime.Now;
-                RaiseNotify("Possible thermal throttling",
-                    string.Join(" and ", throttled.Select(d => d.Label).ToArray()) + " clocks are dropping at high temperature. Fans boosted.");
+                RaiseNotify(L.T("Possible thermal throttling"),
+                    L.F("{0}: clocks are dropping at high temperature. Fans boosted.", string.Join(", ", throttled.Select(d => d.Label).ToArray())));
             }
 
             ProfileParams cpuP = ProfileParams.For(s.Preference, false, s.CpuCriticalTemp);
@@ -609,7 +608,7 @@ namespace FanPilot
 
             if (fans.Count == 0)
             {
-                Finish(new List<CalibrationResult>(), "No fans with RPM sensors to calibrate.");
+                Finish(new List<CalibrationResult>(), L.T("No fans with RPM sensors to calibrate."));
                 return;
             }
 
@@ -625,7 +624,7 @@ namespace FanPilot
                 foreach (int d in down)
                 {
                     stepNo++;
-                    _calibrationText = "Measuring fan response… step " + stepNo + "/" + down.Length + " (" + d + "%)";
+                    _calibrationText = L.F("Measuring fan response… step {0}/{1} ({2}%)", stepNo, down.Length, d);
                     foreach (FanChannel f in fans)
                         SetForCalibration(f, d == 0 && IsCpuFan(f, s) ? 10 : d);
                     abortReason = Hold(d == 100 ? 6000 : 3500, s);
@@ -643,7 +642,7 @@ namespace FanPilot
                     foreach (int d in up)
                     {
                         if (stopped.Count == 0) break;
-                        _calibrationText = "Testing fan start-up at " + d + "%…";
+                        _calibrationText = L.F("Testing fan start-up at {0}%…", d);
                         foreach (FanChannel f in stopped) SetForCalibration(f, d);
                         abortReason = Hold(4000, s);
                         if (abortReason != null) break;
@@ -662,7 +661,7 @@ namespace FanPilot
 
                 if (abortReason != null)
                 {
-                    Finish(new List<CalibrationResult>(), "Calibration stopped: " + abortReason);
+                    Finish(new List<CalibrationResult>(), L.F("Calibration stopped: {0}", abortReason));
                     return;
                 }
 
@@ -742,7 +741,7 @@ namespace FanPilot
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < ms)
             {
-                if (_stop || _paused || _calibrationCancel) return "cancelled";
+                if (_stop || _paused || _calibrationCancel) return L.T("cancelled");
                 _wake.Wait(250);
                 _wake.Reset();
                 _hw.Update();
@@ -752,7 +751,7 @@ namespace FanPilot
                 {
                     if (d.IsIntegrated || !d.Temp.HasValue) continue;
                     if (d.Temp.Value >= Critical(d, s) - 8f)
-                        return d.Label + " got too warm (" + d.Temp.Value.ToString("0") + " °C)";
+                        return L.F("{0} got too warm ({1} °C)", d.Label, d.Temp.Value.ToString("0"));
                 }
 
                 // keep the UI alive while calibrating

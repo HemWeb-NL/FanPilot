@@ -104,12 +104,12 @@ namespace FanPilot.UI
             {
                 var badge = new RectangleF(inner.Right - Theme.Sf(90), inner.Y - Theme.Sf(2), Theme.Sf(90), Theme.Sf(20));
                 Theme.FillRound(g, Theme.Alpha(Theme.Danger, 50), badge, badge.Height / 2);
-                Theme.Text(g, "THROTTLING", Theme.Semi(7.5f), Theme.Danger, badge, System.Drawing.ContentAlignment.MiddleCenter);
+                Theme.Text(g, L.Upper(L.T("Throttling")), Theme.Semi(7.5f), Theme.Danger, badge, System.Drawing.ContentAlignment.MiddleCenter);
                 right = badge.X - Theme.Sf(6);
             }
 
-            string name = _r == null ? "Not detected"
-                        : (_devices.Count > 1 && _throttling ? "throttling · " : "") + _r.Name + (_r.IsIntegrated ? " (integrated)" : "") + (_r.TempApproximate ? " · temp ≈ board sensor" : "");
+            string name = _r == null ? L.T("Not detected")
+                        : (_devices.Count > 1 && _throttling ? L.T("throttling") + " · " : "") + _r.Name + (_r.IsIntegrated ? " " + L.T("(integrated)") : "") + (_r.TempApproximate ? " · " + L.T("temp ≈ board sensor") : "");
             Theme.Text(g, name, Theme.Font(8.5f), _devices.Count > 1 && _throttling ? Theme.Danger : Theme.ForeFaint,
                 new RectangleF(nameX, inner.Y, Math.Max(0f, right - nameX), Theme.Sf(18)), Color2Align());
 
@@ -143,7 +143,7 @@ namespace FanPilot.UI
             float cx = ring.X + ring.Width / 2f, cy = ring.Y + ring.Height / 2f;
             Theme.Text(g, tempText, big, Theme.Fore, cx - ts.Width / 2f - Theme.Sf(4), cy - ts.Height / 2f - Theme.Sf(6));
             Theme.Text(g, "°C", Theme.Semi(10f), Theme.ForeDim, cx + ts.Width / 2f - Theme.Sf(4), cy - ts.Height / 2f);
-            Theme.Text(g, "TEMP", Theme.Semi(7.5f), Theme.ForeFaint,
+            Theme.Text(g, L.Upper(L.T("Temp")), Theme.Semi(7.5f), Theme.ForeFaint,
                 new RectangleF(ring.X, cy + ts.Height / 2f - Theme.Sf(8), ring.Width, Theme.Sf(16)), System.Drawing.ContentAlignment.TopCenter);
 
             // ---- stats
@@ -152,12 +152,12 @@ namespace FanPilot.UI
             float rowH = Theme.Sf(38);
             float sy = top + Theme.Sf(4);
 
-            Stat(g, "CLOCK", _r != null && _r.Clock.HasValue ? DashboardForm.FormatClock(_r.Clock.Value) : "—",
-                _r != null && _r.MaxClock.HasValue && _r.Clock.HasValue && _r.MaxClock.Value > _r.Clock.Value + 50 ? "peak " + DashboardForm.FormatClock(_r.MaxClock.Value) : null,
+            Stat(g, L.Upper(L.T("Clock")), _r != null && _r.Clock.HasValue ? DashboardForm.FormatClock(_r.Clock.Value) : "—",
+                _r != null && _r.MaxClock.HasValue && _r.Clock.HasValue && _r.MaxClock.Value > _r.Clock.Value + 50 ? L.F("peak {0}", DashboardForm.FormatClock(_r.MaxClock.Value)) : null,
                 sx, sy, sw);
             sy += rowH;
 
-            Stat(g, "LOAD", _r != null && _r.Load.HasValue ? _shownLoad.ToString("0") + "%" : "—", null, sx, sy, sw);
+            Stat(g, L.Upper(L.T("Load")), _r != null && _r.Load.HasValue ? _shownLoad.ToString("0") + "%" : "—", null, sx, sy, sw);
             var bar = new RectangleF(sx + Theme.Sf(76), sy + Theme.Sf(23), Math.Max(10f, sw - Theme.Sf(76)), Theme.Sf(6));
             Theme.FillRound(g, Theme.Track, bar, bar.Height / 2f);
             if (_r != null && _r.Load.HasValue && _shownLoad > 0.5f)
@@ -169,8 +169,8 @@ namespace FanPilot.UI
             sy += rowH;
 
             string power = _r != null && _r.Power.HasValue ? _r.Power.Value.ToString("0") + " W" : "—";
-            string extra = _r != null && _r.HotSpot.HasValue ? "hot spot " + _r.HotSpot.Value.ToString("0") + "°" : null;
-            Stat(g, "POWER", power, extra, sx, sy, sw);
+            string extra = _r != null && _r.HotSpot.HasValue ? L.F("hot spot {0}°", _r.HotSpot.Value.ToString("0")) : null;
+            Stat(g, L.Upper(L.T("Power")), power, extra, sx, sy, sw);
         }
 
         private static string TabText(DeviceReading d)
@@ -215,7 +215,7 @@ namespace FanPilot.UI
 
         private static void Stat(Graphics g, string label, string value, string sub, float x, float y, float w)
         {
-            Theme.Text(g, label, Theme.Semi(7.5f), Theme.ForeFaint, x, y + Theme.Sf(2));
+            Theme.Text(g, label, Theme.Semi(7.5f), Theme.ForeFaint, new RectangleF(x, y + Theme.Sf(2), Math.Max(10f, w), Theme.Sf(14)), System.Drawing.ContentAlignment.TopLeft);
             Theme.Text(g, value, Theme.Semi(12.5f), Theme.Fore, x, y + Theme.Sf(14));
             if (sub != null)
             {

@@ -26,23 +26,24 @@ namespace FanPilot
         private readonly ChartCard _chart = new ChartCard();
         private readonly FanListCard _fans = new FanListCard();
         private readonly SegmentedControl _mode = new SegmentedControl();
-        private readonly PillButton _calibrateButton = new PillButton { Text = "Calibrate fans", Primary = true };
-        private readonly PillButton _hideButton = new PillButton { Text = "Hide to tray" };
+        private readonly PillButton _calibrateButton = new PillButton { Text = L.T("Calibrate fans"), Primary = true };
+        private readonly PillButton _hideButton = new PillButton { Text = L.T("Hide to tray") };
         private readonly LightingPage _lightingPage;
         private readonly FansPage _fansPage;
         private readonly AiPage _aiPage;
         private readonly SettingsPage _settingsPage;
         private readonly Control[] _pages;
-        private static readonly string[] PageTitles = { "Overview", "Lighting", "Fans", "AI", "Settings" };
+        private readonly string[] PageTitles = L.All(new[] { L.N("Overview"), L.N("Lighting"), L.N("Fans"), L.N("AI"), L.N("Settings") });
 
         private readonly Timer _anim = new Timer { Interval = 33 };
         private readonly Timer _saveDebounce = new Timer { Interval = 400 };
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private double _lastFrame;
         private float _logoSpeed = 60f;
-        private string _status = "Starting…";
+        private string _status = L.T("Starting…");
         private Color _statusColor = Theme.ForeDim;
         private int _page;
+        private bool _calibrating;
 
         public DashboardForm(AppSettings settings, Action settingsChanged, Action calibrate, Action cancelCalibration, Icon icon,
                              LightingEngine lighting, EffectAssistant assistant, ThermalLearner learner)
@@ -65,7 +66,7 @@ namespace FanPilot
             ClientSize = new Size(Math.Min(Theme.S(1420), (int)(wa.Width * 0.94)), Math.Min(Theme.S(880), (int)(wa.Height * 0.94)));
 
             // ---- overview (the original dashboard)
-            _mode.SetItems("Automatic", "Full speed", "BIOS control");
+            _mode.SetItems(L.T("Automatic"), L.T("Full speed"), L.T("BIOS control"));
             _mode.SelectedIndexChanged += delegate
             {
                 _settings.Mode = (OperatingMode)_mode.SelectedIndex;
@@ -108,7 +109,7 @@ namespace FanPilot
 
             _calibrateButton.Click += delegate
             {
-                if (_calibrateButton.Text.StartsWith("Cancel")) _cancelCalibration(); else _calibrate();
+                if (_calibrating) _cancelCalibration(); else _calibrate();
             };
             _hideButton.Click += delegate { Close(); };
 
@@ -127,6 +128,9 @@ namespace FanPilot
         {
             public BufferedPanel() { DoubleBuffered = true; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); }
         }
+
+        /// <summary>Index of the page on screen (0 = Overview … 4 = Settings).</summary>
+        public int CurrentPage { get { return _page; } }
 
         public void ShowPage(int i)
         {
@@ -222,11 +226,11 @@ namespace FanPilot
         {
             switch (_page)
             {
-                case 1: return "Effects for every RGB device, reacting to your PC, music and screen";
-                case 2: return "Choose how each fan is controlled, or draw your own curve";
-                case 3: return "Local AI that learns your PC and designs lighting. Nothing leaves your computer";
-                case 4: return "Startup, safety limits, lighting automation and device connections";
-                default: return "Live temperatures, clocks and fans";
+                case 1: return L.T("Effects for every RGB device, reacting to your PC, music and screen");
+                case 2: return L.T("Choose how each fan is controlled, or draw your own curve");
+                case 3: return L.T("Local AI that learns your PC and designs lighting. Nothing leaves your computer");
+                case 4: return L.T("Startup, safety limits, language, lighting automation and device connections");
+                default: return L.T("Live temperatures, clocks and fans");
             }
         }
 
@@ -262,8 +266,8 @@ namespace FanPilot
 
         private void UpdateSubtitle()
         {
-            string mode = _settings.Mode == OperatingMode.Automatic ? "Automatic · " + AppSettings.PresetName(_settings.Preference)
-                        : _settings.Mode == OperatingMode.FullSpeed ? "Full speed" : "BIOS control";
+            string mode = _settings.Mode == OperatingMode.Automatic ? L.T("Automatic") + " · " + AppSettings.PresetName(_settings.Preference)
+                        : _settings.Mode == OperatingMode.FullSpeed ? L.T("Full speed") : L.T("BIOS control");
             if (mode != _sidebar.Subtitle) { _sidebar.Subtitle = mode; _sidebar.Invalidate(); }
         }
 
@@ -273,9 +277,10 @@ namespace FanPilot
 
             _cpu.SetDevices(s.Cpus, _settings.CpuCriticalTemp);
             _gpu.SetDevices(s.Gpus, _settings.GpuCriticalTemp);
-            _chart.SetLabels(s.Cpus.Count > 1 ? "CPU max" : "CPU", s.Gpus.Count(g => !g.IsIntegrated) > 1 ? "GPU max" : "GPU");
+            _chart.SetLabels(s.Cpus.Count > 1 ? L.T("CPU max") : "CPU", s.Gpus.Count(g => !g.IsIntegrated) > 1 ? L.T("GPU max") : "GPU");
             _chart.Add(s.Cpu != null ? s.Cpu.Temp : null, s.Gpu != null ? s.Gpu.Temp : null, s.AverageCommandedDuty);
-            _fans.EmptyHint = s.DriverActive ? "No controllable fans found." : "No controllable fans found. Motherboard fan headers need the PawnIO driver (pawnio.eu); without it they follow your BIOS fan curve.";
+            _fans.EmptyHint = s.DriverActive ? L.T("No controllable fans found.")
+                : L.T("No controllable fans found.") + " " + L.T("Motherboard fan headers need the PawnIO driver (pawnio.eu); without it they follow your BIOS fan curve.");
             _fans.SetDevices(s.Cpus, s.Gpus);
             _fans.SetFans(s.Fans);
             _fansPage.OnSnapshot(s);
@@ -283,29 +288,34 @@ namespace FanPilot
             UpdateSubtitle();
 
             bool calibrating = s.Calibration != null;
-            string calText = calibrating ? "Cancel calibration" : "Calibrate fans";
+            _calibrating = calibrating;
+            string calText = calibrating ? L.T("Cancel calibration") : L.T("Calibrate fans");
             if (_calibrateButton.Text != calText) { _calibrateButton.Text = calText; LayoutAll(); }
             _mode.Enabled = !calibrating;
 
             string status;
             Color color;
             int optimizing = s.Fans.Count(f => f.Commanded.HasValue);
-            string ai = s.AiActive ? "  ·  AI tuning on" : "";
+            string ai = s.AiActive ? "  ·  " + L.T("AI tuning on") : "";
             if (calibrating) { status = s.Calibration; color = Theme.Accent; }
             else if (s.Error != null) { status = s.Error; color = Theme.Danger; }
-            else if (s.Emergency) { status = "High temperature: fans boosted"; color = Theme.Danger; }
+            else if (s.Emergency) { status = L.T("High temperature: fans boosted"); color = Theme.Danger; }
             else if (s.CpuThrottling || s.GpuThrottling)
             {
                 string who = string.Join(", ", s.Cpus.Concat(s.Gpus).Where(d => d.Throttling).Select(d => d.Label).ToArray());
-                status = "Possible thermal throttling (" + who + "): fans boosted";
+                status = L.F("Possible thermal throttling ({0}): fans boosted", who);
                 color = Theme.Warn;
             }
-            else if (s.Fans.All(f => !f.Controllable)) { status = "Monitoring only: no controllable fans found"; color = Theme.Warn; }
-            else if (s.Mode == OperatingMode.BiosDefault) { status = "Fans are under BIOS / driver control"; color = Theme.ForeDim; }
-            else if (s.Mode == OperatingMode.FullSpeed) { status = "All fans at full speed"; color = Theme.Warn; }
-            else if (s.Fans.Any(f => f.Controllable && !(f.Config != null && f.Config.Calibrated)))
-            { status = "Optimizing " + optimizing + " fan" + (optimizing == 1 ? "" : "s") + ai + "  ·  Tip: calibrate once so FanPilot learns each fan's quietest speed"; color = Theme.Good; }
-            else { status = "Optimizing " + optimizing + " fan" + (optimizing == 1 ? "" : "s") + ai; color = Theme.Good; }
+            else if (s.Fans.All(f => !f.Controllable)) { status = L.T("Monitoring only: no controllable fans found"); color = Theme.Warn; }
+            else if (s.Mode == OperatingMode.BiosDefault) { status = L.T("Fans are under BIOS / driver control"); color = Theme.ForeDim; }
+            else if (s.Mode == OperatingMode.FullSpeed) { status = L.T("All fans at full speed"); color = Theme.Warn; }
+            else
+            {
+                status = (optimizing == 1 ? L.F("Optimizing {0} fan", optimizing) : L.F("Optimizing {0} fans", optimizing)) + ai;
+                if (s.Fans.Any(f => f.Controllable && !(f.Config != null && f.Config.Calibrated)))
+                    status += "  ·  " + L.T("Tip: calibrate once so FanPilot learns each fan's quietest speed");
+                color = Theme.Good;
+            }
 
             if (status != _status || color != _statusColor)
             {

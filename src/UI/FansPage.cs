@@ -14,12 +14,12 @@ namespace FanPilot.UI
         private readonly Action _save;
         private readonly FanPickerCard _picker = new FanPickerCard();
         private readonly CurveEditor _curve = new CurveEditor();
-        private readonly FormCard _options = new FormCard { Title = "Control", Dot = Theme.Fan };
-        private readonly Choice _mode = new Choice { Label = "This fan", Items = new[] { "Automatic (optimizer)", "Custom curve", "Fixed speed", "Leave to BIOS" } };
-        private readonly Choice _source = new Choice { Label = "Curve follows" };
-        private readonly Slider _fixed = new Slider { Label = "Fixed speed", Format = v => v + "%" };
+        private readonly FormCard _options = new FormCard { Title = L.T("Control"), Dot = Theme.Fan };
+        private readonly Choice _mode = new Choice { Label = L.T("This fan"), Items = new[] { L.T("Automatic (optimizer)"), L.T("Custom curve"), L.T("Fixed speed"), L.T("Leave to BIOS") } };
+        private readonly Choice _source = new Choice { Label = L.T("Curve follows") };
+        private readonly Slider _fixed = new Slider { Label = L.T("Fixed speed"), Format = v => v + "%" };
         private readonly InfoText _help = new InfoText();
-        private readonly PillButton _reset = new PillButton { Text = "Reset curve" };
+        private readonly PillButton _reset = new PillButton { Text = L.T("Reset curve") };
         private List<FanStatus> _fans = new List<FanStatus>();
         private List<DeviceReading> _devices = new List<DeviceReading>();
         private string _selected;
@@ -101,7 +101,7 @@ namespace FanPilot.UI
             _curve.LiveTemp = src != null ? src.Temp : null;
             _curve.LiveDuty = cur != null ? (cur.Commanded ?? cur.Duty) : null;
             _curve.Invalidate();
-            string[] names = new[] { "Hottest CPU / GPU" }.Concat(_devices.Select(d => d.Label + " · " + d.Name)).ToArray();
+            string[] names = new[] { L.T("Hottest CPU / GPU") }.Concat(_devices.Select(d => d.Label + " · " + d.Name)).ToArray();
             if (!names.SequenceEqual(_source.Items)) { _loading = true; _source.Items = names; SelectSource(); _loading = false; }
         }
 
@@ -122,7 +122,7 @@ namespace FanPilot.UI
                 if (cfg.Curve == null || cfg.Curve.Count < 2) cfg.Curve = FanConfig.DefaultCurve();
                 FanStatus f = _fans.FirstOrDefault(x => x.Id == _selected);
                 _curve.Config = cfg;
-                _curve.FanName = f != null ? f.Name : "Fan";
+                _curve.FanName = f != null ? f.Name : L.T("Fan");
                 _curve.Editable = cfg.Role == FanRole.Curve;
                 _mode.SelectedIndex = cfg.Role == FanRole.Curve ? 1 : cfg.Role == FanRole.Fixed ? 2 : cfg.Role == FanRole.Bios ? 3 : 0;
                 _source.Visible = cfg.Role == FanRole.Curve;
@@ -131,10 +131,10 @@ namespace FanPilot.UI
                 _reset.Visible = cfg.Role == FanRole.Curve;
                 SelectSource();
                 _help.Body = cfg.Role == FanRole.Curve
-                    ? "Drag the points to shape the curve. Double-click empty space to add a point; right-click a point to remove it. FanPilot still smooths changes and goes to 100% if anything reaches its critical temperature."
-                    : cfg.Role == FanRole.Fixed ? "The fan runs at a constant speed, but still goes to 100% if anything overheats."
-                    : cfg.Role == FanRole.Bios ? "FanPilot leaves this fan alone; your BIOS or graphics driver controls it."
-                    : "The optimizer and the learned thermal model choose the speed from your Silence ↔ Performance setting on the Overview page. The grey curve shows roughly what it does. Pick \"Custom curve\" to draw your own.";
+                    ? L.T("Drag the points to shape the curve. Double-click empty space to add a point; right-click a point to remove it. FanPilot still smooths changes and goes to 100% if anything reaches its critical temperature.")
+                    : cfg.Role == FanRole.Fixed ? L.T("The fan runs at a constant speed, but still goes to 100% if anything overheats.")
+                    : cfg.Role == FanRole.Bios ? L.T("FanPilot leaves this fan alone; your BIOS or graphics driver controls it.")
+                    : L.T("The optimizer and the learned thermal model choose the speed from your Silence ↔ Performance setting on the Overview page. The grey curve shows roughly what it does. Pick \"Custom curve\" to draw your own.");
                 _options.PerformLayout();
                 _curve.Invalidate();
                 _options.Invalidate(true);
@@ -156,12 +156,12 @@ namespace FanPilot.UI
 
         protected override void PaintCard(Graphics g, Rectangle inner)
         {
-            Heading(g, "Fans", Theme.Fan, inner.X, inner.Y);
+            Heading(g, L.T("Fans"), Theme.Fan, inner.X, inner.Y);
             _hits.Clear();
             float y = inner.Y + Theme.Sf(32);
             if (_fans.Count == 0)
             {
-                Theme.TextWrap(g, DriverActive ? "No controllable fans found." : "No controllable fans found. " + "Motherboard fan headers need the PawnIO driver (pawnio.eu); without it they follow your BIOS fan curve.", Theme.Font(8.5f), Theme.ForeDim, new RectangleF(inner.X, y, inner.Width, Theme.Sf(120)));
+                Theme.TextWrap(g, DriverActive ? L.T("No controllable fans found.") : L.T("No controllable fans found.") + " " + L.T("Motherboard fan headers need the PawnIO driver (pawnio.eu); without it they follow your BIOS fan curve."), Theme.Font(8.5f), Theme.ForeDim, new RectangleF(inner.X, y, inner.Width, Theme.Sf(120)));
                 return;
             }
             foreach (FanStatus f in _fans)
@@ -171,7 +171,7 @@ namespace FanPilot.UI
                 Theme.FillRound(g, sel ? Theme.Alpha(Theme.Accent, 45) : Theme.Alpha(Theme.Track, 100), r, Theme.Sf(11));
                 Theme.DrawFan(g, new RectangleF(r.X + Theme.Sf(12), r.Y + Theme.Sf(14), Theme.Sf(28), Theme.Sf(28)), 0, sel ? Theme.Accent : Theme.ForeDim, 5);
                 Theme.Text(g, f.Name, Theme.Semi(9.5f), Theme.Fore, new RectangleF(r.X + Theme.Sf(52), r.Y + Theme.Sf(9), r.Width - Theme.Sf(60), Theme.Sf(20)), ContentAlignment.TopLeft);
-                string role = f.ConfiguredRole == FanRole.Curve ? "Custom curve" : f.ConfiguredRole == FanRole.Fixed ? "Fixed" : f.ConfiguredRole == FanRole.Bios ? "BIOS" : "Automatic";
+                string role = f.ConfiguredRole == FanRole.Curve ? L.T("Custom curve") : f.ConfiguredRole == FanRole.Fixed ? L.T("Fixed") : f.ConfiguredRole == FanRole.Bios ? "BIOS" : L.T("Automatic");
                 string rpm = f.Rpm.HasValue ? f.Rpm.Value.ToString("0") + " rpm" : "";
                 string duty = f.Commanded.HasValue ? f.Commanded.Value.ToString("0") + "%" : "";
                 Theme.Text(g, role + (rpm.Length > 0 ? "  ·  " + rpm : "") + (duty.Length > 0 ? "  ·  " + duty : ""), Theme.Font(8f), Theme.ForeFaint,
@@ -180,7 +180,7 @@ namespace FanPilot.UI
                 y += Theme.Sf(62);
             }
             if (!DriverActive && y + Theme.Sf(40) < inner.Bottom)
-                Theme.TextWrap(g, "CPU and case fans on motherboard headers aren't listed: they need the PawnIO driver (pawnio.eu), which isn't installed or is turned off in Settings. Until then they follow your BIOS fan curve.",
+                Theme.TextWrap(g, L.T("CPU and case fans on motherboard headers aren't listed: they need the PawnIO driver (pawnio.eu), which isn't installed or is turned off in Settings. Until then they follow your BIOS fan curve."),
                     Theme.Font(8f), Theme.ForeFaint, new RectangleF(inner.X, y + Theme.Sf(6), inner.Width, inner.Bottom - y - Theme.Sf(6)));
         }
 
@@ -230,8 +230,8 @@ namespace FanPilot.UI
 
         protected override void PaintCard(Graphics g, Rectangle inner)
         {
-            Heading(g, "Fan curve", Theme.Accent2, inner.X, inner.Y);
-            Theme.Text(g, FanName + (Editable ? "" : "  ·  read-only (choose \"Custom curve\" to edit)"), Theme.Font(8.5f), Theme.ForeFaint,
+            Heading(g, L.T("Fan curve"), Theme.Accent2, inner.X, inner.Y);
+            Theme.Text(g, FanName + (Editable ? "" : "  ·  " + L.T("read-only (choose \"Custom curve\" to edit)")), Theme.Font(8.5f), Theme.ForeFaint,
                 new RectangleF(inner.X + Theme.Sf(110), inner.Y, inner.Width - Theme.Sf(240), Theme.Sf(18)), ContentAlignment.TopLeft);
             if (Config == null) return;
             RectangleF p = Plot();
@@ -287,7 +287,7 @@ namespace FanPilot.UI
                 {
                     float y = p.Bottom - LiveDuty.Value / 100f * p.Height;
                     using (var b = new SolidBrush(Theme.Cpu)) g.FillEllipse(b, x - Theme.Sf(5), y - Theme.Sf(5), Theme.Sf(10), Theme.Sf(10));
-                    Theme.Text(g, "now " + LiveTemp.Value.ToString("0") + "° · " + LiveDuty.Value.ToString("0") + "%", Theme.Semi(8f), Theme.Cpu, x + Theme.Sf(8), p.Top + Theme.Sf(4));
+                    Theme.Text(g, L.F("now {0}° · {1}%", LiveTemp.Value.ToString("0"), LiveDuty.Value.ToString("0")), Theme.Semi(8f), Theme.Cpu, x + Theme.Sf(8), p.Top + Theme.Sf(4));
                 }
             }
         }

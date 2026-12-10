@@ -30,7 +30,7 @@ namespace FanPilot.UI
         private float _scroll;
         private TextBox _rename;
         private string _renameId;
-        public string EmptyHint = "No fans detected.";
+        public string EmptyHint = L.T("No fans detected.");
 
         private float RowH { get { return Theme.Sf(66); } }
         private Rectangle Inner { get { return Rectangle.Inflate(ClientRectangle, -Pad, -Pad); } }
@@ -96,10 +96,10 @@ namespace FanPilot.UI
 
         protected override void PaintCard(Graphics g, Rectangle inner)
         {
-            Heading(g, "Fans", Theme.Fan, inner.X, inner.Y);
+            Heading(g, L.T("Fans"), Theme.Fan, inner.X, inner.Y);
             int controllable = 0;
             foreach (FanStatus f in _fans) if (f.Controllable) controllable++;
-            string count = controllable + " controllable" + (_fans.Count > controllable ? " · " + (_fans.Count - controllable) + " monitor-only" : "");
+            string count = L.F("{0} controllable", controllable) + (_fans.Count > controllable ? " · " + L.F("{0} monitor-only", _fans.Count - controllable) : "");
             Theme.Text(g, count, Theme.Font(8.5f), Theme.ForeFaint, new RectangleF(inner.X, inner.Y, inner.Width, Theme.Sf(18)), ContentAlignment.TopRight);
 
             RectangleF area = ListArea;
@@ -178,8 +178,8 @@ namespace FanPilot.UI
                 }
                 else Theme.FillRound(g, Theme.ForeFaint, fill, bar.Height / 2f);
             }
-            Theme.Text(g, "SPEED", Theme.Semi(7.5f), Theme.ForeFaint, dx, row.Y + Theme.Sf(13));
-            string notes = f.Controllable ? Notes(f) : "no speed control";
+            Theme.Text(g, L.Upper(L.T("Speed")), Theme.Semi(7.5f), Theme.ForeFaint, dx, row.Y + Theme.Sf(13));
+            string notes = f.Controllable ? Notes(f) : L.T("no speed control");
             FanConfig nc = f.Config;
             Color noteColor = nc != null && nc.Calibrated && nc.Unresponsive ? Theme.Warn : Theme.ForeFaint;
             Theme.Text(g, notes, Theme.Font(7.5f), noteColor, new RectangleF(dx, bar.Bottom + Theme.Sf(5), DutyW, Theme.Sf(16)), ContentAlignment.TopLeft);
@@ -221,33 +221,34 @@ namespace FanPilot.UI
 
         private static string RoleText(FanStatus f)
         {
-            if (!f.Controllable) return "Monitor only";
+            if (!f.Controllable) return L.T("Monitor only");
             switch (f.ConfiguredRole)
             {
                 case FanRole.Auto:
-                    if (f.EffectiveRole == FanRole.System) return "Auto · Case";
-                    return "Auto · " + Short(f.SourceLabel, f.EffectiveRole == FanRole.Cpu ? "CPU" : "GPU");
-                case FanRole.Cpu: return "Follows " + Short(f.SourceLabel, "CPU");
-                case FanRole.Gpu: return "Follows " + Short(f.SourceLabel, "GPU");
-                case FanRole.System: return "Case fan";
-                case FanRole.Fixed: return "Fixed " + (f.Config != null ? f.Config.FixedPercent : 50) + "%";
-                case FanRole.Curve: return "Custom curve";
-                default: return "BIOS control";
+                    if (f.EffectiveRole == FanRole.System) return L.T("Auto · Case");
+                    return L.F("Auto · {0}", Short(f.SourceLabel, f.EffectiveRole == FanRole.Cpu ? "CPU" : "GPU"));
+                case FanRole.Cpu: return L.F("Follows {0}", Short(f.SourceLabel, "CPU"));
+                case FanRole.Gpu: return L.F("Follows {0}", Short(f.SourceLabel, "GPU"));
+                case FanRole.System: return L.T("Case fan");
+                case FanRole.Fixed: return L.F("Fixed {0}%", f.Config != null ? f.Config.FixedPercent : 50);
+                case FanRole.Curve: return L.T("Custom curve");
+                default: return L.T("BIOS control");
             }
         }
 
+        /// <summary>The engine describes a fan's heat source in English ("hottest of CPU, GPU"); shown translated (10 Dec 2026).</summary>
         private static string Short(string sourceLabel, string fallback)
         {
             if (string.IsNullOrEmpty(sourceLabel)) return fallback;
-            return sourceLabel.Replace(" (no CPU sensor)", "").Replace(" (no GPU sensor)", "");
+            return L.Match(sourceLabel.Replace(" (no CPU sensor)", "").Replace(" (no GPU sensor)", ""), L.N("hottest of {0}"));
         }
 
         private static string Notes(FanStatus f)
         {
             FanConfig c = f.Config;
-            if (c == null || !c.Calibrated) return "not calibrated yet";
-            if (c.Unresponsive) return "⚠ ignores speed control";
-            return "range " + c.MinDuty.ToString("0") + "–" + c.SaturationDuty.ToString("0") + "% · max " + c.MaxRpm.ToString("0") + " rpm";
+            if (c == null || !c.Calibrated) return L.T("not calibrated yet");
+            if (c.Unresponsive) return "⚠ " + L.T("ignores speed control");
+            return L.F("range {0}–{1}% · max {2} rpm", c.MinDuty.ToString("0"), c.SaturationDuty.ToString("0"), c.MaxRpm.ToString("0"));
         }
 
         // ------------------------------------------------------------- input
@@ -322,12 +323,12 @@ namespace FanPilot.UI
                 menu.Items.Add(item);
             };
             int fixedNow = f.Config != null ? f.Config.FixedPercent : 50;
-            add("Auto (recommended)", FanRole.Auto, fixedNow);
+            add(L.T("Auto (recommended)"), FanRole.Auto, fixedNow);
             menu.Items.Add(new ToolStripSeparator());
-            AddFollow(menu, f, FanRole.Cpu, "Follow CPU temperature", _cpus, srcNow, fixedNow);
-            AddFollow(menu, f, FanRole.Gpu, "Follow GPU temperature", _gpus, srcNow, fixedNow);
-            add(_cpus.Count + _gpus.Count > 2 ? "Case fan (hottest of all CPUs / GPUs)" : "Case fan (hottest of CPU / GPU)", FanRole.System, fixedNow);
-            var fixedItem = new ToolStripMenuItem("Fixed speed") { Checked = f.ConfiguredRole == FanRole.Fixed };
+            AddFollow(menu, f, FanRole.Cpu, L.T("Follow CPU temperature"), _cpus, srcNow, fixedNow);
+            AddFollow(menu, f, FanRole.Gpu, L.T("Follow GPU temperature"), _gpus, srcNow, fixedNow);
+            add(_cpus.Count + _gpus.Count > 2 ? L.T("Case fan (hottest of all CPUs / GPUs)") : L.T("Case fan (hottest of CPU / GPU)"), FanRole.System, fixedNow);
+            var fixedItem = new ToolStripMenuItem(L.T("Fixed speed")) { Checked = f.ConfiguredRole == FanRole.Fixed };
             foreach (int p in new[] { 20, 30, 40, 50, 60, 70, 80, 100 })
             {
                 int pct = p;
@@ -338,11 +339,11 @@ namespace FanPilot.UI
             var dd = fixedItem.DropDown as ToolStripDropDownMenu;
             if (dd != null) { dd.Renderer = menu.Renderer; dd.ShowImageMargin = false; dd.ShowCheckMargin = true; dd.BackColor = Theme.Card; }
             menu.Items.Add(fixedItem);
-            add("Custom curve (draw it in the Fans tab)", FanRole.Curve, fixedNow);
+            add(L.T("Custom curve (draw it in the Fans tab)"), FanRole.Curve, fixedNow);
             menu.Items.Add(new ToolStripSeparator());
-            add("Leave to BIOS", FanRole.Bios, fixedNow);
+            add(L.T("Leave to BIOS"), FanRole.Bios, fixedNow);
             menu.Items.Add(new ToolStripSeparator());
-            var rename = new ToolStripMenuItem("Rename…");
+            var rename = new ToolStripMenuItem(L.T("Rename…"));
             rename.Click += delegate
             {
                 int idx = _fans.IndexOf(f);
@@ -378,8 +379,8 @@ namespace FanPilot.UI
                 parent.DropDownItems.Add(item);
             };
             string kind = role == FanRole.Cpu ? "CPU" : "GPU";
-            if (ownsCard) sub("Its own card (recommended)", "");
-            sub("Hottest " + kind, ownsCard ? Engine.AllDevices : "");
+            if (ownsCard) sub(L.T("Its own card (recommended)"), "");
+            sub(L.F("Hottest {0}", kind), ownsCard ? Engine.AllDevices : "");
             parent.DropDownItems.Add(new ToolStripSeparator());
             foreach (DeviceReading d in devices)
                 sub(d.Label + "  ·  " + d.Name + (d.Temp.HasValue ? "  ·  " + d.Temp.Value.ToString("0") + "°C" : ""), d.Id);

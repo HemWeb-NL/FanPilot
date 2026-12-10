@@ -8,7 +8,7 @@ namespace FanPilot.UI
     /// <summary>The Silence ↔ Performance slider with presets and a plain-language summary.</summary>
     internal sealed class PreferenceCard : CardControl
     {
-        private static readonly string[] PresetNames = { "Silent", "Balanced", "Performance" };
+        private static readonly string[] PresetNames = { L.N("Silent"), L.N("Balanced"), L.N("Performance") };
         private static readonly int[] PresetValues = { 10, 50, 90 };
 
         private int _value = 35;
@@ -70,12 +70,12 @@ namespace FanPilot.UI
         // ---------------- painting
         protected override void PaintCard(Graphics g, Rectangle inner)
         {
-            Heading(g, "Fan optimization", Theme.Accent, inner.X, inner.Y);
+            Heading(g, L.T("Fan optimization"), Theme.Accent, inner.X, inner.Y);
 
             string name = AppSettings.PresetName(_value);
             Theme.Text(g, name, Theme.Semi(15f), _active ? Theme.Fore : Theme.ForeDim, inner.X, inner.Y + Theme.Sf(20));
             Size ns = Theme.Measure(name, Theme.Semi(15f));
-            Theme.Text(g, _active ? _value + " / 100" : "paused — not in Automatic mode", Theme.Font(9f), Theme.ForeFaint,
+            Theme.Text(g, _active ? _value + " / 100" : L.T("paused — not in Automatic mode"), Theme.Font(9f), Theme.ForeFaint,
                 inner.X + ns.Width + Theme.Sf(10), inner.Y + Theme.Sf(27));
 
             // slider
@@ -106,9 +106,10 @@ namespace FanPilot.UI
             using (var core = new SolidBrush(thumbColor))
                 g.FillEllipse(core, th.X - tr * 0.45f, th.Y - tr * 0.45f, tr * 0.9f, tr * 0.9f);
 
-            Theme.Text(g, "SILENCE", Theme.Semi(7.5f), Theme.Silence, t.X - Theme.Sf(2), t.Y + Theme.Sf(18));
-            Size ps = Theme.Measure("PERFORMANCE", Theme.Semi(7.5f));
-            Theme.Text(g, "PERFORMANCE", Theme.Semi(7.5f), Theme.Perf, t.Right - ps.Width + Theme.Sf(2), t.Y + Theme.Sf(18));
+            Theme.Text(g, L.Upper(L.T("Silence")), Theme.Semi(7.5f), Theme.Silence, t.X - Theme.Sf(2), t.Y + Theme.Sf(18));
+            string perfText = L.Upper(L.T("Performance"));
+            Size ps = Theme.Measure(perfText, Theme.Semi(7.5f));
+            Theme.Text(g, perfText, Theme.Semi(7.5f), Theme.Perf, t.Right - ps.Width + Theme.Sf(2), t.Y + Theme.Sf(18));
 
             // presets
             for (int i = 0; i < 3; i++)
@@ -124,7 +125,7 @@ namespace FanPilot.UI
                 {
                     Theme.FillRound(g, i == _hoverPreset ? Theme.Track : Theme.Alpha(Theme.Track, 150), r, r.Height / 2f);
                 }
-                Theme.Text(g, PresetNames[i], Theme.Semi(9f), sel ? Color.White : Theme.Fore, r, ContentAlignment.MiddleCenter);
+                Theme.Text(g, L.T(PresetNames[i]), Theme.Semi(9f), sel ? Color.White : Theme.Fore, r, ContentAlignment.MiddleCenter);
             }
 
             // summary
@@ -132,20 +133,21 @@ namespace FanPilot.UI
             ProfileParams gp = ProfileParams.For(_value, true, GpuCritical);
             float y = inner.Y + Theme.Sf(156);
             float colW = inner.Width / 3f;
-            Metric(g, "CPU TARGET", c.TargetTemp.ToString("0") + "°C", inner.X, y, colW);
-            Metric(g, "GPU TARGET", gp.TargetTemp.ToString("0") + "°C", inner.X + colW, y, colW);
-            Metric(g, "IDLE FANS", c.FloorDuty.ToString("0") + "%", inner.X + colW * 2, y, colW);
+            Metric(g, L.Upper(L.T("CPU target")), c.TargetTemp.ToString("0") + "°C", inner.X, y, colW);
+            Metric(g, L.Upper(L.T("GPU target")), gp.TargetTemp.ToString("0") + "°C", inner.X + colW, y, colW);
+            Metric(g, L.Upper(L.T("Idle fans")), c.FloorDuty.ToString("0") + "%", inner.X + colW * 2, y, colW);
 
-            string style = _value < 40 ? "Slow, steady fan changes. Short load spikes are ignored; parts run warmer but stay well within limits."
-                         : _value > 60 ? "Fans spin up as soon as load rises, before heat builds up, to keep boost clocks high."
-                         : "A middle ground: reacts to sustained load, keeps noise moderate.";
+            string style = _value < 40 ? L.T("Slow, steady fan changes. Short load spikes are ignored; parts run warmer but stay well within limits.")
+                         : _value > 60 ? L.T("Fans spin up as soon as load rises, before heat builds up, to keep boost clocks high.")
+                         : L.T("A middle ground: reacts to sustained load, keeps noise moderate.");
             Theme.TextWrap(g, style, Theme.Font(8.5f), Theme.ForeDim,
                 new RectangleF(inner.X, y + Theme.Sf(44), inner.Width, Math.Max(0, inner.Bottom - y - Theme.Sf(44))));
         }
 
         private static void Metric(Graphics g, string label, string value, float x, float y, float w)
         {
-            Theme.Text(g, label, Theme.Semi(7.5f), Theme.ForeFaint, x, y);
+            // clipped with an ellipsis: translated labels can be longer than the English ones (10 Dec 2026)
+            Theme.Text(g, label, Theme.Semi(7.5f), Theme.ForeFaint, new RectangleF(x, y, Math.Max(10f, w - Theme.Sf(8)), Theme.Sf(14)), ContentAlignment.TopLeft);
             Theme.Text(g, value, Theme.Semi(13f), Theme.Fore, x, y + Theme.Sf(13));
         }
 

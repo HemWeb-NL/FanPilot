@@ -209,7 +209,7 @@ namespace FanPilot.UI
     {
         private List<string> _colors = new List<string>();
         private int _hover = -1;
-        public string Label = "Colors";
+        public string Label = L.T("Colors");
         public event EventHandler ColorsChanged;
 
         public ColorStrip() { Height = Theme.S(70); Cursor = Cursors.Hand; }
@@ -228,7 +228,7 @@ namespace FanPilot.UI
         {
             Theme.Text(g, Label, Theme.Font(9f), Theme.ForeDim, new RectangleF(0, 0, Width, Theme.Sf(20)), ContentAlignment.MiddleLeft);
             RectangleF pb = PaletteBtn;
-            Theme.Text(g, "Palettes ▾", Theme.Semi(8.5f), Theme.Accent, pb, ContentAlignment.MiddleRight);
+            Theme.Text(g, L.T("Palettes") + " ▾", Theme.Semi(8.5f), Theme.Accent, pb, ContentAlignment.MiddleRight);
             int n = _colors.Count;
             for (int i = 0; i <= n && i < 12; i++)
             {
@@ -284,7 +284,7 @@ namespace FanPilot.UI
             foreach (KeyValuePair<string, string[]> kv in Effects.Palettes)
             {
                 string[] cols = kv.Value;
-                var item = new ToolStripMenuItem(kv.Key);
+                var item = new ToolStripMenuItem(L.T(kv.Key));
                 item.Click += delegate { _colors = new List<string>(cols); Changed(); };
                 menu.Items.Add(item);
             }
@@ -315,6 +315,7 @@ namespace FanPilot.UI
             Box.BackColor = Theme.Track;
             Box.ForeColor = Theme.Fore;
             Box.Font = Theme.Font(10f);
+            if (L.IsRtl) Box.RightToLeft = RightToLeft.Yes; // typing Arabic
             Controls.Add(Box);
             Box.TextChanged += delegate { Invalidate(); };
             Box.GotFocus += delegate { Invalidate(); };
@@ -352,7 +353,7 @@ namespace FanPilot.UI
 
         protected override void Draw(Graphics g)
         {
-            Theme.Text(g, Title.ToUpperInvariant(), Theme.Semi(8.5f), Theme.ForeDim, new RectangleF(0, Theme.Sf(10), Width, Theme.Sf(20)), ContentAlignment.TopLeft);
+            Theme.Text(g, L.Upper(Title), Theme.Semi(8.5f), Theme.ForeDim, new RectangleF(0, Theme.Sf(10), Width, Theme.Sf(20)), ContentAlignment.TopLeft);
             if (!string.IsNullOrEmpty(Text2))
                 Theme.TextWrap(g, Text2, Theme.Font(8.5f), Theme.ForeFaint, new RectangleF(0, Theme.Sf(32), Width, Height - Theme.Sf(32)));
         }
@@ -369,7 +370,8 @@ namespace FanPilot.UI
         /// <summary>Height needed to show all the text at the current width.</summary>
         public int Measure(int width)
         {
-            Size s = TextRenderer.MeasureText(Body ?? "", Theme.Font(8.5f), new Size(Math.Max(10, width), int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+            Size s = TextRenderer.MeasureText(Body ?? "", Theme.Font(8.5f), new Size(Math.Max(10, width), int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | (L.IsRtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Default));
             return s.Height + Theme.S(6);
         }
     }
@@ -465,7 +467,7 @@ namespace FanPilot.UI
             {
                 float d = Theme.Sf(8);
                 using (var b = new SolidBrush(Dot)) g.FillEllipse(b, Pad, Pad + Theme.Sf(5), d, d);
-                Theme.Text(g, Title.ToUpperInvariant(), Theme.Semi(8.5f), Theme.ForeDim, Pad + d + Theme.Sf(8), Pad);
+                Theme.Text(g, L.Upper(Title), Theme.Semi(8.5f), Theme.ForeDim, Pad + d + Theme.Sf(8), Pad);
             }
             int max = _content - (Height - Top0);
             if (max > 0)

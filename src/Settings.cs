@@ -101,6 +101,8 @@ namespace FanPilot
         public bool UsePawnIo = true;
         public bool AutoCheckUpdates = true;    // look for a new GitHub release at startup and every 6 hours
         public bool AutoInstallUpdates = true;  // install it silently (otherwise: notify and wait for a click)
+        /// <summary>UI language code (e.g. "de", "zh-Hans"); empty = the Windows display language (10 Dec 2026).</summary>
+        public string Language = "";
 
         public FanPilot.Lighting.LightingSettings Lighting = new FanPilot.Lighting.LightingSettings();
 
@@ -120,12 +122,13 @@ namespace FanPilot
             return null;
         }
 
+        /// <summary>Name of the fan preference, translated for display.</summary>
         public static string PresetName(int preference)
         {
-            if (preference <= 20) return "Silent";
-            if (preference >= 80) return "Performance";
-            if (preference >= 40 && preference <= 60) return "Balanced";
-            return preference < 50 ? "Quiet-leaning" : "Cool-leaning";
+            if (preference <= 20) return L.T("Silent");
+            if (preference >= 80) return L.T("Performance");
+            if (preference >= 40 && preference <= 60) return L.T("Balanced");
+            return preference < 50 ? L.T("Quiet-leaning") : L.T("Cool-leaning");
         }
 
         // ---------- persistence ----------
@@ -198,6 +201,7 @@ namespace FanPilot
             CpuCriticalTemp = Math.Max(70, Math.Min(100, CpuCriticalTemp));
             GpuCriticalTemp = Math.Max(65, Math.Min(95, GpuCriticalTemp));
             if (Fans == null) Fans = new List<FanConfig>();
+            if (Language == null) Language = "";
             Fans.RemoveAll(f => f == null || string.IsNullOrEmpty(f.Id));
             foreach (FanConfig f in Fans)
             {

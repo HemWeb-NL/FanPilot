@@ -126,6 +126,7 @@ Both AI features run entirely on your PC. Nothing is uploaded.
 
 **General**
 
+- **Language:** FanPilot is available in 20 languages. *System default* follows your Windows display language (English if FanPilot doesn't have it yet); pick any other language from the list and the window and tray menu switch right away.
 - **Start with Windows:** starts FanPilot in the tray when you sign in.
 - **Show temperature in the tray icon** and **Notify about thermal throttling** (you get a notification when a chip slows down because it is too hot).
 - **Sensor update interval:** how often temperatures are read. Shorter intervals react faster; longer ones use a tiny bit less CPU.

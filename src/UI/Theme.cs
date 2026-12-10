@@ -69,7 +69,49 @@ namespace FanPilot.UI
             _familySemibold = installed.Contains("Segoe UI Variable Display Semib") ? "Segoe UI Variable Display Semib"
                     : installed.Contains("Segoe UI Semibold") ? "Segoe UI Semibold"
                     : installed.Contains("Inter SemiBold") ? "Inter SemiBold" : _family;
+
+            // Scripts Segoe UI doesn't cover get the matching Windows UI font, so custom-drawn text never shows
+            // empty boxes (10 Dec 2026). Without a semibold face, Semi() falls back to the bold style.
+            string[] script = ScriptFonts(L.Code);
+            if (script != null)
+                foreach (string candidate in script)
+                {
+                    string[] pair = candidate.Split('|');
+                    if (!installed.Contains(pair[0])) continue;
+                    _family = pair[0];
+                    _familySemibold = pair.Length > 1 && installed.Contains(pair[1]) ? pair[1] : pair[0];
+                    break;
+                }
         }
+
+        /// <summary>Preferred "regular|semibold" font families for a UI language, best first; null = Segoe UI is fine.</summary>
+        private static string[] ScriptFonts(string code)
+        {
+            switch (code)
+            {
+                case "ja": return new[] { "Yu Gothic UI|Yu Gothic UI Semibold", "Meiryo UI", "MS UI Gothic" };
+                case "ko": return new[] { "Malgun Gothic", "Gulim" };
+                case "zh-Hans": return new[] { "Microsoft YaHei UI", "Microsoft YaHei", "SimSun" };
+                case "zh-Hant": return new[] { "Microsoft JhengHei UI", "Microsoft JhengHei", "PMingLiU" };
+                case "th": return new[] { "Leelawadee UI|Leelawadee UI Semilight", "Leelawadee", "Tahoma" };
+                case "hi": return new[] { "Nirmala UI", "Mangal" };
+                // Segoe UI has Arabic; the Variable version doesn't
+                case "ar": return new[] { "Segoe UI|Segoe UI Semibold", "Tahoma" };
+                default: return null;
+            }
+        }
+
+        /// <summary>Called after the UI language changed: the next Font()/Semi() call picks the fonts again.
+        /// Fonts already handed out stay alive, because controls may still hold them.</summary>
+        public static void ResetFonts()
+        {
+            Fonts.Clear();
+            _family = null;
+            _familySemibold = null;
+        }
+
+        /// <summary>Right-to-left reading order for Arabic text drawn by the custom controls.</summary>
+        private static TextFormatFlags Rtl { get { return L.IsRtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Default; } }
 
         /// <summary>Regular font, size in points.</summary>
         public static Font Font(float pt) { return Get(false, pt, FontStyle.Regular); }
@@ -158,12 +200,12 @@ namespace FanPilot.UI
 
         public static void Text(Graphics g, string s, Font f, Color c, float x, float y)
         {
-            TextRenderer.DrawText(g, s ?? "", f, new Point((int)x, (int)y), c, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, s ?? "", f, new Point((int)x, (int)y), c, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | Rtl);
         }
 
         public static void Text(Graphics g, string s, Font f, Color c, RectangleF r, ContentAlignment align, bool ellipsis = true)
         {
-            TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | Rtl;
             if (ellipsis) flags |= TextFormatFlags.EndEllipsis;
             switch (align)
             {
@@ -182,12 +224,12 @@ namespace FanPilot.UI
         public static void TextWrap(Graphics g, string s, Font f, Color c, RectangleF r)
         {
             TextRenderer.DrawText(g, s ?? "", f, Rectangle.Round(r), c,
-                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak | TextFormatFlags.Left | TextFormatFlags.Top);
+                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak | TextFormatFlags.Left | TextFormatFlags.Top | Rtl);
         }
 
         public static Size Measure(string s, Font f)
         {
-            return TextRenderer.MeasureText(s ?? "", f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            return TextRenderer.MeasureText(s ?? "", f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | Rtl);
         }
 
         /// <summary>Soft drop shadow under a rounded rectangle.</summary>

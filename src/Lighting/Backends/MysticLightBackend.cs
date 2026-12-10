@@ -32,7 +32,7 @@ namespace FanPilot.Lighting.Backends
         private readonly List<LightDevice> _devices = new List<LightDevice>();
         private MysticDevice _dev;
         private DateTime _nextScan = DateTime.MinValue;
-        private string _status = "Off";
+        private string _status = L.N("Off");
 
         public string Name { get { return "MSI Mystic Light"; } }
         public string Status { get { return _status; } }
@@ -42,8 +42,8 @@ namespace FanPilot.Lighting.Backends
         {
             if (!s.MsiEnabled || !s.Enabled)
             {
-                if (_dev != null) { Close(); _status = s.MsiEnabled ? "Paused" : "Off"; }
-                else _status = s.MsiEnabled ? "Paused" : "Off";
+                if (_dev != null) { Close(); _status = s.MsiEnabled ? L.N("Paused") : L.N("Off"); }
+                else _status = s.MsiEnabled ? L.N("Paused") : L.N("Off");
                 return;
             }
             if (_dev != null)
@@ -83,7 +83,7 @@ namespace FanPilot.Lighting.Backends
             }
             if (match == null)
             {
-                if (_status == "Off" || _status.StartsWith("Scan") || _status == "Searching…") _status = "No supported MSI RGB controller found";
+                if (_status == "Off" || _status.StartsWith("Scan") || _status == "Searching…") _status = L.N("No supported MSI RGB controller found");
                 return;
             }
             try
@@ -162,10 +162,10 @@ namespace FanPilot.Lighting.Backends
                 Key = "msi:" + boardId.ToString("X4");
                 Name = boardName;
                 Backend = "MSI Mystic Light";
-                Note = "Motherboard RGB headers. Set your strip lengths in Settings › Lighting";
+                Note = L.N("Motherboard RGB headers. Set your strip lengths in Settings › Lighting");
                 MaxFps = 30;
                 _featureLen = Math.Max(CfgLen, hid.GetMaxFeatureReportLength());
-                if (!hid.TryOpen(out _stream)) throw new InvalidOperationException("the device is in use by another program (close MSI Center / OpenRGB)");
+                if (!hid.TryOpen(out _stream)) throw new InvalidOperationException(L.N("the device is in use by another program (close MSI Center / OpenRGB)"));
                 _stream.ReadTimeout = 1000;
                 _stream.WriteTimeout = 1000;
 
@@ -189,10 +189,10 @@ namespace FanPilot.Lighting.Backends
                 var buf = new byte[_featureLen];
                 buf[0] = CfgReport;
                 _stream.GetFeature(buf);
-                if (buf[0] != CfgReport) throw new InvalidOperationException("unexpected reply from the RGB controller");
+                if (buf[0] != CfgReport) throw new InvalidOperationException(L.N("unexpected reply from the RGB controller"));
                 // sanity: every zone's effect byte must be a known value
                 foreach (int off in new[] { JRgb1, JRainbow1, JRainbow2, Onboard })
-                    if (buf[off] > 0x40) throw new InvalidOperationException("the controller's settings look unfamiliar; not touching it");
+                    if (buf[off] > 0x40) throw new InvalidOperationException(L.N("the controller's settings look unfamiliar; not touching it"));
                 var cfg = new byte[CfgLen];
                 Array.Copy(buf, cfg, CfgLen);
                 return cfg;

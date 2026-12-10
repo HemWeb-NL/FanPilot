@@ -208,7 +208,7 @@ namespace FanPilot.Ai
 
         private static string Insight(DeviceModel m, int rows)
         {
-            if (rows == 0) return "Learning… it needs a few minutes of steady use at different loads.";
+            if (rows == 0) return L.T("Learning… it needs a few minutes of steady use at different loads.");
             // compare learned temperature at 30 % vs 80 % fan speed for the busiest learned load
             for (int r = N - 1; r >= 0; r--)
             {
@@ -216,11 +216,12 @@ namespace FanPilot.Ai
                 if (low.HasValue && high.HasValue)
                 {
                     float gain = low.Value - high.Value;
-                    return "At " + r * 10 + "% load, going from 30% to 80% fan speed lowers it by about " + gain.ToString("0") + " °C" +
-                           (gain < 3 ? ", so extra fan speed barely helps here and FanPilot keeps the fans quiet." : ".");
+                    return gain < 3
+                        ? L.F("At {0}% load, going from 30% to 80% fan speed lowers it by about {1} °C, so extra fan speed barely helps here and FanPilot keeps the fans quiet.", r * 10, gain.ToString("0"))
+                        : L.F("At {0}% load, going from 30% to 80% fan speed lowers it by about {1} °C.", r * 10, gain.ToString("0"));
                 }
             }
-            return "Learned " + rows + " load level" + (rows == 1 ? "" : "s") + ".";
+            return rows == 1 ? L.F("Learned {0} load level.", rows) : L.F("Learned {0} load levels.", rows);
         }
 
         public void Reset()

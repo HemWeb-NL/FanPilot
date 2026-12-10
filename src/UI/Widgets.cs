@@ -42,7 +42,7 @@ namespace FanPilot.UI
             float d = Theme.Sf(8);
             using (var b = new SolidBrush(dot))
                 g.FillEllipse(b, x, y + Theme.Sf(5), d, d);
-            Theme.Text(g, text.ToUpperInvariant(), Theme.Semi(8.5f), Theme.ForeDim, x + d + Theme.Sf(8), y);
+            Theme.Text(g, L.Upper(text), Theme.Semi(8.5f), Theme.ForeDim, x + d + Theme.Sf(8), y);
         }
     }
 
@@ -204,6 +204,8 @@ namespace FanPilot.UI
             m.Padding = new Padding(Theme.S(4), Theme.S(6), Theme.S(4), Theme.S(6));
             m.ShowImageMargin = false;
             m.ShowCheckMargin = true;
+            // menus are standard ToolStrips, so they can mirror for Arabic (10 Dec 2026)
+            m.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No;
         }
 
         public static void StyleItems(ToolStripItemCollection items)
@@ -311,7 +313,8 @@ namespace FanPilot.UI
 
             int w = Theme.S(500), pad = Theme.S(28);
             Font titleFont = Theme.Semi(15f), bodyFont = Theme.Font(10f);
-            Size bodySize = TextRenderer.MeasureText(body, bodyFont, new Size(w - pad * 2, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+            Size bodySize = TextRenderer.MeasureText(body, bodyFont, new Size(w - pad * 2, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | (L.IsRtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Default));
             int top = pad + Theme.S(36) + Theme.S(12);
             int buttonsY = top + bodySize.Height + Theme.S(24);
             ClientSize = new Size(w, buttonsY + Theme.S(38) + pad);

@@ -117,19 +117,19 @@ namespace FanPilot.Lighting
         public static readonly Rgb[] Rainbow = Hues(12);
         public static readonly Dictionary<string, string[]> Palettes = new Dictionary<string, string[]>
         {
-            { "Rainbow",   new[] { "#FF0000", "#FF8000", "#FFFF00", "#00FF00", "#00FFFF", "#0040FF", "#8000FF", "#FF00C0" } },
-            { "Ocean",     new[] { "#001A4D", "#0050C8", "#00A0E0", "#40E0D0", "#E0FFFF" } },
-            { "Forest",    new[] { "#0B3D0B", "#1E7B1E", "#4CBB17", "#9ACD32", "#2E8B57" } },
-            { "Lava",      new[] { "#200000", "#8B0000", "#FF2400", "#FF8C00", "#FFD700" } },
-            { "Aurora",    new[] { "#00FF9C", "#00C2FF", "#7A00FF", "#00FF6A", "#003BFF" } },
-            { "Sunset",    new[] { "#2D0A4E", "#B2266E", "#FF5E3A", "#FFB347", "#FFE29A" } },
-            { "Ice",       new[] { "#FFFFFF", "#BDEBFF", "#5CC8FF", "#1E6BFF", "#0A1F66" } },
-            { "Neon",      new[] { "#FF00FF", "#00FFFF", "#39FF14", "#FF3131", "#FFF01F" } },
-            { "Cyberpunk", new[] { "#FF2A6D", "#05D9E8", "#D1F7FF", "#7A04EB", "#FF00A0" } },
-            { "Pastel",    new[] { "#FFB3BA", "#FFDFBA", "#FFFFBA", "#BAFFC9", "#BAE1FF", "#E0BBFF" } },
-            { "Fire",      new[] { "#000000", "#7F0000", "#FF3000", "#FF9A00", "#FFF2A0" } },
-            { "Galaxy",    new[] { "#0B0033", "#370666", "#B21F66", "#FE346E", "#FFFFFF" } },
-            { "Mono White",new[] { "#FFFFFF" } }
+            { L.N("Rainbow"),   new[] { "#FF0000", "#FF8000", "#FFFF00", "#00FF00", "#00FFFF", "#0040FF", "#8000FF", "#FF00C0" } },
+            { L.N("Ocean"),     new[] { "#001A4D", "#0050C8", "#00A0E0", "#40E0D0", "#E0FFFF" } },
+            { L.N("Forest"),    new[] { "#0B3D0B", "#1E7B1E", "#4CBB17", "#9ACD32", "#2E8B57" } },
+            { L.N("Lava"),      new[] { "#200000", "#8B0000", "#FF2400", "#FF8C00", "#FFD700" } },
+            { L.N("Aurora"),    new[] { "#00FF9C", "#00C2FF", "#7A00FF", "#00FF6A", "#003BFF" } },
+            { L.N("Sunset"),    new[] { "#2D0A4E", "#B2266E", "#FF5E3A", "#FFB347", "#FFE29A" } },
+            { L.N("Ice"),       new[] { "#FFFFFF", "#BDEBFF", "#5CC8FF", "#1E6BFF", "#0A1F66" } },
+            { L.N("Neon"),      new[] { "#FF00FF", "#00FFFF", "#39FF14", "#FF3131", "#FFF01F" } },
+            { L.N("Cyberpunk"), new[] { "#FF2A6D", "#05D9E8", "#D1F7FF", "#7A04EB", "#FF00A0" } },
+            { L.N("Pastel"),    new[] { "#FFB3BA", "#FFDFBA", "#FFFFBA", "#BAFFC9", "#BAE1FF", "#E0BBFF" } },
+            { L.N("Fire"),      new[] { "#000000", "#7F0000", "#FF3000", "#FF9A00", "#FFF2A0" } },
+            { L.N("Galaxy"),    new[] { "#0B0033", "#370666", "#B21F66", "#FE346E", "#FFFFFF" } },
+            { L.N("Mono White"),new[] { "#FFFFFF" } }
         };
 
         private static readonly List<EffectInfo> _all = new List<EffectInfo>();
@@ -144,11 +144,11 @@ namespace FanPilot.Lighting
         static Effects()
         {
             // ---------------------------------------------------------------- basic
-            Add("off", "Off", EffectCategory.Basic, "All LEDs dark.", new string[0], (s, f, st, l) => Fill(l, Rgb.Black), colors: false, speed: false);
-            Add("static", "Static", EffectCategory.Basic, "One solid color.", new[] { "#5B8CFF" }, (s, f, st, l) => Fill(l, s.Color(0, Rgb.White)), speed: false);
-            Add("gradient", "Gradient", EffectCategory.Basic, "A fixed blend of your colors along the strip.", new[] { "#5B8CFF", "#8B5CF6", "#FF5C7A" },
+            Add("off", L.N("Off"), EffectCategory.Basic, L.N("All LEDs dark."), new string[0], (s, f, st, l) => Fill(l, Rgb.Black), colors: false, speed: false);
+            Add("static", L.N("Static"), EffectCategory.Basic, L.N("One solid color."), new[] { "#5B8CFF" }, (s, f, st, l) => Fill(l, s.Color(0, Rgb.White)), speed: false);
+            Add("gradient", L.N("Gradient"), EffectCategory.Basic, L.N("A fixed blend of your colors along the strip."), new[] { "#5B8CFF", "#8B5CF6", "#FF5C7A" },
                 (s, f, st, l) => { Rgb[] p = s.Palette(Rainbow); for (int i = 0; i < l.Length; i++) l[i] = Sample(p, Pos(i, l.Length, s), false); }, speed: false, direction: true);
-            Add("breathing", "Breathing", EffectCategory.Basic, "Slowly fades in and out, stepping through your colors.", new[] { "#5B8CFF", "#8B5CF6" },
+            Add("breathing", L.N("Breathing"), EffectCategory.Basic, L.N("Slowly fades in and out, stepping through your colors."), new[] { "#5B8CFF", "#8B5CF6" },
                 (s, f, st, l) =>
                 {
                     double cyc = st.Phase * 0.5;
@@ -156,43 +156,43 @@ namespace FanPilot.Lighting
                     float k = (float)(0.5 - 0.5 * Math.Cos((cyc - idx) * 2 * Math.PI));
                     Fill(l, s.Color(idx, Rgb.White).Scale(0.04f + 0.96f * k * k));
                 });
-            Add("pulse", "Pulse", EffectCategory.Basic, "Quick flash that fades out, like a heartbeat monitor.", new[] { "#FF2A6D" },
+            Add("pulse", L.N("Pulse"), EffectCategory.Basic, L.N("Quick flash that fades out, like a heartbeat monitor."), new[] { "#FF2A6D" },
                 (s, f, st, l) =>
                 {
                     double c = st.Phase * 0.8; int idx = (int)Math.Floor(c);
                     float t = (float)(c - idx);
                     Fill(l, s.Color(idx, Rgb.White).Scale((float)Math.Exp(-t * 6)));
                 });
-            Add("heartbeat", "Heartbeat", EffectCategory.Basic, "Lub-dub double pulse.", new[] { "#FF1744" },
+            Add("heartbeat", L.N("Heartbeat"), EffectCategory.Basic, L.N("Lub-dub double pulse."), new[] { "#FF1744" },
                 (s, f, st, l) =>
                 {
                     float t = (float)((st.Phase * 0.6) % 1.0);
                     float a = (float)(Math.Exp(-Math.Pow((t - 0.10) * 22, 2)) + 0.7 * Math.Exp(-Math.Pow((t - 0.28) * 22, 2)));
                     Fill(l, s.Color(0, Rgb.White).Scale(0.05f + 0.95f * Math.Min(1f, a)));
                 });
-            Add("strobe", "Strobe", EffectCategory.Basic, "Hard flashing through your colors.", new[] { "#FFFFFF" },
+            Add("strobe", L.N("Strobe"), EffectCategory.Basic, L.N("Hard flashing through your colors."), new[] { "#FFFFFF" },
                 (s, f, st, l) =>
                 {
                     double c = st.Phase * 3; int idx = (int)Math.Floor(c);
                     Fill(l, (c - idx) < 0.25 ? s.Color(idx, Rgb.White) : Rgb.Black);
                 });
-            Add("colorcycle", "Color Cycle", EffectCategory.Basic, "Every LED slowly cycles through all colors together.", new string[0],
+            Add("colorcycle", L.N("Color Cycle"), EffectCategory.Basic, L.N("Every LED slowly cycles through all colors together."), new string[0],
                 (s, f, st, l) => Fill(l, Rgb.FromHsv((float)(st.Phase * 40), 1f, 1f)), colors: false);
 
             // ---------------------------------------------------------------- animated
-            Add("rainbow", "Rainbow Wave", EffectCategory.Animated, "A flowing rainbow along every strip.", new string[0],
+            Add("rainbow", L.N("Rainbow Wave"), EffectCategory.Animated, L.N("A flowing rainbow along every strip."), new string[0],
                 (s, f, st, l) =>
                 {
                     float width = 0.25f + 1.75f * s.Size / 100f;
                     for (int i = 0; i < l.Length; i++) l[i] = Rgb.FromHsv((float)((Pos(i, l.Length, s) / width - st.Phase * 0.35) * 360), 1f, 1f);
                 }, colors: false, size: true, direction: true);
-            Add("gradientshift", "Gradient Flow", EffectCategory.Animated, "Your colors blend and flow along the strip.", new[] { "#FF2A6D", "#05D9E8", "#7A04EB" },
+            Add("gradientshift", L.N("Gradient Flow"), EffectCategory.Animated, L.N("Your colors blend and flow along the strip."), new[] { "#FF2A6D", "#05D9E8", "#7A04EB" },
                 (s, f, st, l) =>
                 {
                     Rgb[] p = s.Palette(Rainbow); float width = 0.3f + 1.7f * s.Size / 100f;
                     for (int i = 0; i < l.Length; i++) l[i] = Sample(p, (float)(Pos(i, l.Length, s) / width - st.Phase * 0.2), true);
                 }, size: true, direction: true);
-            Add("wave", "Wave", EffectCategory.Animated, "A bright band of color rolls over a darker background.", new[] { "#00C2FF", "#001133" },
+            Add("wave", L.N("Wave"), EffectCategory.Animated, L.N("A bright band of color rolls over a darker background."), new[] { "#00C2FF", "#001133" },
                 (s, f, st, l) =>
                 {
                     Rgb a = s.Color(0, Rgb.White), b = s.Color(1, Rgb.Black); float width = 0.15f + 0.85f * s.Size / 100f;
@@ -202,7 +202,7 @@ namespace FanPilot.Lighting
                         l[i] = Rgb.Lerp(b, a, k * k);
                     }
                 }, size: true, direction: true);
-            Add("comet", "Comet", EffectCategory.Animated, "A bright head with a fading tail races along.", new[] { "#FFFFFF", "#000000" },
+            Add("comet", L.N("Comet"), EffectCategory.Animated, L.N("A bright head with a fading tail races along."), new[] { "#FFFFFF", "#000000" },
                 (s, f, st, l) =>
                 {
                     Rgb head = s.Color(0, Rgb.White), bg = s.Color(1, Rgb.Black);
@@ -214,7 +214,7 @@ namespace FanPilot.Lighting
                         l[i] = Rgb.Lerp(bg, head, k * k);
                     }
                 }, size: true, direction: true);
-            Add("meteors", "Meteor Shower", EffectCategory.Animated, "Several shooting stars with glowing trails.", new[] { "#9AD8FF", "#FFFFFF" },
+            Add("meteors", L.N("Meteor Shower"), EffectCategory.Animated, L.N("Several shooting stars with glowing trails."), new[] { "#9AD8FF", "#FFFFFF" },
                 (s, f, st, l) =>
                 {
                     Rgb[] trail = st.Trails(l.Length);
@@ -224,14 +224,14 @@ namespace FanPilot.Lighting
                     StepParticles(st, f, s, l.Length, (p, idx) => trail[idx] = Rgb.Max(trail[idx], s.Color((int)p[2], Rgb.White)));
                     Array.Copy(trail, l, l.Length);
                 }, size: true, density: true, direction: true);
-            Add("chase", "Marquee", EffectCategory.Animated, "Theater-style dashes chase each other.", new[] { "#FFB300", "#200A00" },
+            Add("chase", L.N("Marquee"), EffectCategory.Animated, L.N("Theater-style dashes chase each other."), new[] { "#FFB300", "#200A00" },
                 (s, f, st, l) =>
                 {
                     Rgb a = s.Color(0, Rgb.White), b = s.Color(1, Rgb.Black); int period = 2 + (int)(s.Size / 12f);
                     int offset = (int)Math.Floor(st.Phase * 6);
                     for (int i = 0; i < l.Length; i++) l[i] = ((Idx(i, l.Length, s) + offset) % period) < Math.Max(1, period / 2) ? a : b;
                 }, size: true, direction: true);
-            Add("scanner", "Scanner", EffectCategory.Animated, "A light sweeps back and forth, sci-fi style.", new[] { "#FF0000", "#000000" },
+            Add("scanner", L.N("Scanner"), EffectCategory.Animated, L.N("A light sweeps back and forth, sci-fi style."), new[] { "#FF0000", "#000000" },
                 (s, f, st, l) =>
                 {
                     Rgb a = s.Color(0, Rgb.White), b = s.Color(1, Rgb.Black); float w = 0.04f + 0.3f * s.Size / 100f;
@@ -242,14 +242,14 @@ namespace FanPilot.Lighting
                         l[i] = Rgb.Lerp(b, a, Math.Max(0f, 1f - d / w));
                     }
                 }, size: true);
-            Add("wipe", "Color Wipe", EffectCategory.Animated, "Each color wipes over the previous one.", new[] { "#FF2A6D", "#05D9E8", "#FFE29A" },
+            Add("wipe", L.N("Color Wipe"), EffectCategory.Animated, L.N("Each color wipes over the previous one."), new[] { "#FF2A6D", "#05D9E8", "#FFE29A" },
                 (s, f, st, l) =>
                 {
                     double c = st.Phase * 0.4; int idx = (int)Math.Floor(c); float x = (float)(c - idx);
                     Rgb cur = s.Color(idx, Rgb.White), prev = s.Color(idx - 1, Rgb.Black);
                     for (int i = 0; i < l.Length; i++) l[i] = Pos(i, l.Length, s) <= x ? cur : prev;
                 }, direction: true);
-            Add("dualwave", "Dual Wave", EffectCategory.Animated, "Two colors flow in opposite directions and mix.", new[] { "#00FFFF", "#FF00FF" },
+            Add("dualwave", L.N("Dual Wave"), EffectCategory.Animated, L.N("Two colors flow in opposite directions and mix."), new[] { "#00FFFF", "#FF00FF" },
                 (s, f, st, l) =>
                 {
                     Rgb a = s.Color(0, Rgb.White), b = s.Color(1, Rgb.White); float w = 0.2f + 0.8f * s.Size / 100f;
@@ -261,7 +261,7 @@ namespace FanPilot.Lighting
                         l[i] = Rgb.Add(a.Scale(ka * ka), b.Scale(kb * kb));
                     }
                 }, size: true);
-            Add("plasma", "Plasma", EffectCategory.Animated, "Liquid, ever-changing color blobs.", new[] { "#FF00FF", "#00FFFF", "#FFFF00", "#7A00FF" },
+            Add("plasma", L.N("Plasma"), EffectCategory.Animated, L.N("Liquid, ever-changing color blobs."), new[] { "#FF00FF", "#00FFFF", "#FFFF00", "#7A00FF" },
                 (s, f, st, l) =>
                 {
                     Rgb[] p = s.Palette(Rainbow); float w = 0.5f + 3f * s.Size / 100f;
@@ -274,9 +274,9 @@ namespace FanPilot.Lighting
                 }, size: true);
 
             // ---------------------------------------------------------------- nature
-            Add("fire", "Fire", EffectCategory.Nature, "Flickering flames rising from the start of the strip.", new string[0],
+            Add("fire", L.N("Fire"), EffectCategory.Nature, L.N("Flickering flames rising from the start of the strip."), new string[0],
                 (s, f, st, l) => Fire(s, f, st, l, s.Palette(Hex(Palettes["Fire"]))), size: true, density: true, direction: true);
-            Add("candle", "Candle", EffectCategory.Nature, "A warm, gently flickering candle glow.", new[] { "#FF8C1A" },
+            Add("candle", L.N("Candle"), EffectCategory.Nature, L.N("A warm, gently flickering candle glow."), new[] { "#FF8C1A" },
                 (s, f, st, l) =>
                 {
                     Rgb c = s.Color(0, new Rgb(255, 140, 26));
@@ -286,7 +286,7 @@ namespace FanPilot.Lighting
                         l[i] = c.Scale((float)(0.45 + 0.55 * n));
                     }
                 });
-            Add("lava", "Lava Lamp", EffectCategory.Nature, "Slow, glowing blobs drifting through warm colors.", Palettes["Lava"],
+            Add("lava", L.N("Lava Lamp"), EffectCategory.Nature, L.N("Slow, glowing blobs drifting through warm colors."), Palettes["Lava"],
                 (s, f, st, l) =>
                 {
                     Rgb[] p = s.Palette(Hex(Palettes["Lava"])); float w = 0.5f + 2.5f * s.Size / 100f;
@@ -296,7 +296,7 @@ namespace FanPilot.Lighting
                         l[i] = Sample(p, (float)n, false);
                     }
                 }, size: true);
-            Add("ocean", "Ocean", EffectCategory.Nature, "Rolling waves in deep blues and turquoise.", Palettes["Ocean"],
+            Add("ocean", L.N("Ocean"), EffectCategory.Nature, L.N("Rolling waves in deep blues and turquoise."), Palettes["Ocean"],
                 (s, f, st, l) =>
                 {
                     Rgb[] p = s.Palette(Hex(Palettes["Ocean"])); float w = 0.4f + 2f * s.Size / 100f;
@@ -308,7 +308,7 @@ namespace FanPilot.Lighting
                         l[i] = Rgb.Lerp(Sample(p, (float)(v * 0.8), false), Rgb.White, (float)foam * 0.7f);
                     }
                 }, size: true, direction: true);
-            Add("aurora", "Aurora", EffectCategory.Nature, "Northern lights: shimmering green, teal and violet curtains.", Palettes["Aurora"],
+            Add("aurora", L.N("Aurora"), EffectCategory.Nature, L.N("Northern lights: shimmering green, teal and violet curtains."), Palettes["Aurora"],
                 (s, f, st, l) =>
                 {
                     Rgb[] p = s.Palette(Hex(Palettes["Aurora"])); float w = 0.5f + 2f * s.Size / 100f;
@@ -319,9 +319,9 @@ namespace FanPilot.Lighting
                         l[i] = Sample(p, (float)hue, true).Scale((float)(0.15 + 0.85 * Math.Pow(bright, 1.6)));
                     }
                 }, size: true);
-            Add("rain", "Rain", EffectCategory.Nature, "Drops fall along the strip and fade away.", new[] { "#4FC3F7", "#000814" },
+            Add("rain", L.N("Rain"), EffectCategory.Nature, L.N("Drops fall along the strip and fade away."), new[] { "#4FC3F7", "#000814" },
                 (s, f, st, l) => Drops(s, f, st, l, false), size: true, density: true, direction: true);
-            Add("storm", "Thunderstorm", EffectCategory.Nature, "Dark sky with sudden lightning flashes.", new[] { "#FFFFFF", "#05051A" },
+            Add("storm", L.N("Thunderstorm"), EffectCategory.Nature, L.N("Dark sky with sudden lightning flashes."), new[] { "#FFFFFF", "#05051A" },
                 (s, f, st, l) =>
                 {
                     Rgb flash = s.Color(0, Rgb.White), sky = s.Color(1, new Rgb(5, 5, 26));
@@ -331,7 +331,7 @@ namespace FanPilot.Lighting
                     float flick = st.Smoothed * (float)(0.6 + 0.4 * st.Rng.NextDouble());
                     for (int i = 0; i < l.Length; i++) l[i] = Rgb.Lerp(sky, flash, flick);
                 }, density: true);
-            Add("twinkle", "Starry Night", EffectCategory.Nature, "Stars softly twinkle on a night sky.", new[] { "#FFFFFF", "#9AD8FF", "#000010" },
+            Add("twinkle", L.N("Starry Night"), EffectCategory.Nature, L.N("Stars softly twinkle on a night sky."), new[] { "#FFFFFF", "#9AD8FF", "#000010" },
                 (s, f, st, l) =>
                 {
                     Rgb bg = s.Color(2, Rgb.Black); float[] b = st.Buf(l.Length);
@@ -344,7 +344,7 @@ namespace FanPilot.Lighting
                         l[i] = Rgb.Lerp(bg, s.Color(i, Rgb.White), k);
                     }
                 }, density: true);
-            Add("sunset", "Sunset", EffectCategory.Nature, "A slowly drifting warm sky gradient.", Palettes["Sunset"],
+            Add("sunset", L.N("Sunset"), EffectCategory.Nature, L.N("A slowly drifting warm sky gradient."), Palettes["Sunset"],
                 (s, f, st, l) =>
                 {
                     Rgb[] p = s.Palette(Hex(Palettes["Sunset"]));
@@ -352,7 +352,7 @@ namespace FanPilot.Lighting
                 }, direction: true);
 
             // ---------------------------------------------------------------- party
-            Add("sparkle", "Sparkle", EffectCategory.Party, "Random white sparks over your base color.", new[] { "#7A04EB", "#FFFFFF" },
+            Add("sparkle", L.N("Sparkle"), EffectCategory.Party, L.N("Random white sparks over your base color."), new[] { "#7A04EB", "#FFFFFF" },
                 (s, f, st, l) =>
                 {
                     Rgb bg = s.Color(0, Rgb.Black), spark = s.Color(1, Rgb.White); float[] b = st.Buf(l.Length);
@@ -364,7 +364,7 @@ namespace FanPilot.Lighting
                         l[i] = Rgb.Lerp(bg, spark, b[i]);
                     }
                 }, density: true);
-            Add("confetti", "Confetti", EffectCategory.Party, "Random colorful dots pop up and fade.", Palettes["Neon"],
+            Add("confetti", L.N("Confetti"), EffectCategory.Party, L.N("Random colorful dots pop up and fade."), Palettes["Neon"],
                 (s, f, st, l) =>
                 {
                     Rgb[] trail = st.Trails(l.Length); Rgb[] p = s.Palette(Rainbow);
@@ -376,7 +376,7 @@ namespace FanPilot.Lighting
                     }
                     Array.Copy(trail, l, l.Length);
                 }, density: true);
-            Add("police", "Police Lights", EffectCategory.Party, "Alternating red and blue emergency flashes.", new[] { "#FF0000", "#0033FF" },
+            Add("police", L.N("Police Lights"), EffectCategory.Party, L.N("Alternating red and blue emergency flashes."), new[] { "#FF0000", "#0033FF" },
                 (s, f, st, l) =>
                 {
                     double c = st.Phase * 2; int phase = (int)Math.Floor(c) % 2; float t = (float)Frac(c);
@@ -387,9 +387,9 @@ namespace FanPilot.Lighting
                         l[i] = on && (firstHalf == (phase == 0)) ? s.Color(phase, Rgb.White) : Rgb.Black;
                     }
                 });
-            Add("matrix", "Digital Rain", EffectCategory.Party, "Green code rain, like a certain movie.", new[] { "#39FF14", "#000000" },
+            Add("matrix", L.N("Digital Rain"), EffectCategory.Party, L.N("Green code rain, like a certain movie."), new[] { "#39FF14", "#000000" },
                 (s, f, st, l) => Drops(s, f, st, l, true), size: true, density: true, direction: true);
-            Add("galaxy", "Galaxy", EffectCategory.Party, "Swirling nebula colors with twinkling stars.", Palettes["Galaxy"],
+            Add("galaxy", L.N("Galaxy"), EffectCategory.Party, L.N("Swirling nebula colors with twinkling stars."), Palettes["Galaxy"],
                 (s, f, st, l) =>
                 {
                     Rgb[] p = s.Palette(Hex(Palettes["Galaxy"])); float[] b = st.Buf(l.Length);
@@ -404,17 +404,17 @@ namespace FanPilot.Lighting
                 });
 
             // ---------------------------------------------------------------- reactive (driven by the PC itself)
-            Add("temperature", "Temperature", EffectCategory.Reactive, "Color shows the hottest CPU/GPU temperature: cool blue → green → red.", new[] { "#0050FF", "#00FF60", "#FFC000", "#FF0000" },
+            Add("temperature", L.N("Temperature"), EffectCategory.Reactive, L.N("Color shows the hottest CPU/GPU temperature: cool blue → green → red."), new[] { "#0050FF", "#00FF60", "#FFC000", "#FF0000" },
                 (s, f, st, l) =>
                 {
                     st.Smoothed += (Norm(f.HottestTemp, s.ReactFrom, s.ReactTo) - st.Smoothed) * Math.Min(1f, f.Dt * 2);
                     Fill(l, Sample(s.Palette(Hex(new[] { "#0050FF", "#00FF60", "#FFC000", "#FF0000" })), st.Smoothed, false));
                 }, speed: false, drivenBy: ReactSource.HottestTemp);
-            Add("cpumeter", "CPU Load Meter", EffectCategory.Reactive, "The strip fills up with CPU load.", new[] { "#00FF60", "#FFC000", "#FF0000", "#101010" },
+            Add("cpumeter", L.N("CPU Load Meter"), EffectCategory.Reactive, L.N("The strip fills up with CPU load."), new[] { "#00FF60", "#FFC000", "#FF0000", "#101010" },
                 (s, f, st, l) => Meter(s, f, st, l, f.CpuLoad / 100f), speed: false, direction: true, drivenBy: ReactSource.CpuLoad);
-            Add("gpumeter", "GPU Load Meter", EffectCategory.Reactive, "The strip fills up with GPU load.", new[] { "#00C2FF", "#B000FF", "#FF0040", "#101010" },
+            Add("gpumeter", L.N("GPU Load Meter"), EffectCategory.Reactive, L.N("The strip fills up with GPU load."), new[] { "#00C2FF", "#B000FF", "#FF0040", "#101010" },
                 (s, f, st, l) => Meter(s, f, st, l, f.GpuLoad / 100f), speed: false, direction: true, drivenBy: ReactSource.GpuLoad);
-            Add("fanspin", "Fan Spin", EffectCategory.Reactive, "A spinning pattern whose speed follows your real fan speed.", new[] { "#5B8CFF", "#000000" },
+            Add("fanspin", L.N("Fan Spin"), EffectCategory.Reactive, L.N("A spinning pattern whose speed follows your real fan speed."), new[] { "#5B8CFF", "#000000" },
                 (s, f, st, l) =>
                 {
                     Rgb a = s.Color(0, Rgb.White), b = s.Color(1, Rgb.Black); int blades = 2 + (int)(s.Density / 25f);
@@ -426,7 +426,7 @@ namespace FanPilot.Lighting
                 }, speed: false, density: true, direction: true, drivenBy: ReactSource.FanSpeed);
 
             // ---------------------------------------------------------------- audio
-            Add("audiospectrum", "Audio Spectrum", EffectCategory.Audio, "A live spectrum analyzer of whatever is playing.", new[] { "#00FF9C", "#00C2FF", "#B000FF", "#FF0040" },
+            Add("audiospectrum", L.N("Audio Spectrum"), EffectCategory.Audio, L.N("A live spectrum analyzer of whatever is playing."), new[] { "#00FF9C", "#00C2FF", "#B000FF", "#FF0040" },
                 (s, f, st, l) =>
                 {
                     Rgb[] p = s.Palette(Rainbow); float[] sm = st.Buf(l.Length);
@@ -439,14 +439,14 @@ namespace FanPilot.Lighting
                         l[i] = Sample(p, x, false).Scale(Math.Min(1f, sm[i] * 1.2f));
                     }
                 }, speed: false, direction: true, audio: true);
-            Add("audiopulse", "Beat Pulse", EffectCategory.Audio, "Flashes on the beat; color follows the bass.", new[] { "#FF2A6D", "#05D9E8", "#7A04EB" },
+            Add("audiopulse", L.N("Beat Pulse"), EffectCategory.Audio, L.N("Flashes on the beat; color follows the bass."), new[] { "#FF2A6D", "#05D9E8", "#7A04EB" },
                 (s, f, st, l) =>
                 {
                     if (f.AudioBeat) { st.Smoothed = 1f; st.LastEvent = f.Time; st.Phase += 1; }
                     st.Smoothed = Math.Max(f.AudioLevel * 0.6f, st.Smoothed * (float)Math.Pow(0.02, f.Dt));
                     Fill(l, s.Color((int)st.Phase, Rgb.White).Scale(0.05f + 0.95f * st.Smoothed));
                 }, speed: false, audio: true);
-            Add("audiovu", "VU Meter", EffectCategory.Audio, "Classic level meter from the center outward.", new[] { "#00FF60", "#FFE000", "#FF0000", "#050505" },
+            Add("audiovu", L.N("VU Meter"), EffectCategory.Audio, L.N("Classic level meter from the center outward."), new[] { "#00FF60", "#FFE000", "#FF0000", "#050505" },
                 (s, f, st, l) =>
                 {
                     st.Smoothed = f.AudioLevel > st.Smoothed ? f.AudioLevel : st.Smoothed + (f.AudioLevel - st.Smoothed) * Math.Min(1f, f.Dt * 5);
@@ -455,7 +455,7 @@ namespace FanPilot.Lighting
                 }, speed: false, audio: true);
 
             // ---------------------------------------------------------------- screen
-            Add("ambient", "Screen Ambient", EffectCategory.Screen, "Mirrors the colors at the edges of your screen, like Ambilight.", new string[0],
+            Add("ambient", L.N("Screen Ambient"), EffectCategory.Screen, L.N("Mirrors the colors at the edges of your screen, like Ambilight."), new string[0],
                 (s, f, st, l) =>
                 {
                     if (f.ScreenEdge.Length == 0) { Fill(l, Rgb.Black); return; }

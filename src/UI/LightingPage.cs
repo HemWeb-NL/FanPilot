@@ -21,11 +21,11 @@ namespace FanPilot.UI
         private readonly DeviceListCard _devices;
         private readonly EffectGallery _gallery = new EffectGallery();
         private readonly PreviewCard _preview = new PreviewCard();
-        private readonly CardHost _ai = new CardHost { Title = "Describe an effect", Dot = Theme.Accent2 };
-        private readonly TextField _prompt = new TextField { Placeholder = "e.g. slow ocean waves that turn red when the GPU gets hot" };
-        private readonly PillButton _create = new PillButton { Text = "Create", Primary = true };
+        private readonly CardHost _ai = new CardHost { Title = L.T("Describe an effect"), Dot = Theme.Accent2 };
+        private readonly TextField _prompt = new TextField { Placeholder = L.T("e.g. slow ocean waves that turn red when the GPU gets hot") };
+        private readonly PillButton _create = new PillButton { Text = L.T("Create"), Primary = true };
         private readonly InfoText _aiStatus = new InfoText { Body = "" };
-        private readonly FormCard _editor = new FormCard { Title = "Effect", Dot = Theme.Accent };
+        private readonly FormCard _editor = new FormCard { Title = L.T("Effect"), Dot = Theme.Accent };
         private readonly System.Windows.Forms.Timer _debounce = new System.Windows.Forms.Timer { Interval = 350 };
         private CancellationTokenSource _aiCts;
 
@@ -34,15 +34,16 @@ namespace FanPilot.UI
 
         // editor rows
         private Label _editorTitle;
+        private InfoText _editorDesc;
         private ColorStrip _colors;
         private Slider _speed, _bright, _size, _density, _from, _to, _strength;
         private Choice _direction, _react, _reactMode;
         private ColorStrip _reactColor;
         private Toggle _own;
 
-        private static readonly string[] ReactNames = { "Nothing", "Hottest temperature", "CPU temperature", "GPU temperature", "CPU load", "GPU load", "Fan speed", "Music level", "Music bass" };
-        private static readonly string[] ModeNames = { "Tint toward a color", "Brightness", "Speed", "Shift hue" };
-        private static readonly string[] DirNames = { "Forward", "Reverse", "From the center", "Toward the center" };
+        private static readonly string[] ReactNames = { L.N("Nothing"), L.N("Hottest temperature"), L.N("CPU temperature"), L.N("GPU temperature"), L.N("CPU load"), L.N("GPU load"), L.N("Fan speed"), L.N("Music level"), L.N("Music bass") };
+        private static readonly string[] ModeNames = { L.N("Tint toward a color"), L.N("Brightness"), L.N("Speed"), L.N("Shift hue") };
+        private static readonly string[] DirNames = { L.N("Forward"), L.N("Reverse"), L.N("From the center"), L.N("Toward the center") };
 
         public LightingPage(AppSettings settings, Action save, LightingEngine engine, EffectAssistant assistant)
         {
@@ -141,7 +142,8 @@ namespace FanPilot.UI
         {
             _editorTitle = new Label { Height = Theme.S(30), ForeColor = Theme.Fore, Font = Theme.Semi(12f), BackColor = Theme.Card, AutoEllipsis = true };
             _editor.Add(_editorTitle);
-            _own = _editor.Add(new Toggle { Label = "Own effect for this zone", Hint = "Off: follows the main effect" });
+            _editorDesc = _editor.Add(new InfoText { Tint = Theme.ForeFaint });
+            _own = _editor.Add(new Toggle { Label = L.T("Own effect for this zone"), Hint = L.T("Off: follows the main effect") });
             _own.CheckedChanged += delegate
             {
                 if (_loading || _target == null) return;
@@ -153,19 +155,19 @@ namespace FanPilot.UI
             };
             _colors = _editor.Add(new ColorStrip());
             _colors.ColorsChanged += delegate { if (_loading) return; Current().Colors = _colors.Colors; _save(); };
-            _speed = AddSlider("Speed", v => v + "%", (s, v) => s.Speed = v);
-            _bright = AddSlider("Brightness", v => v + "%", (s, v) => s.Brightness = v);
-            _size = AddSlider("Size", v => v + "%", (s, v) => s.Size = v);
-            _density = AddSlider("Amount", v => v + "%", (s, v) => s.Density = v);
-            _direction = _editor.Add(new Choice { Label = "Direction", Items = DirNames });
+            _speed = AddSlider(L.T("Speed"), v => v + "%", (s, v) => s.Speed = v);
+            _bright = AddSlider(L.T("Brightness"), v => v + "%", (s, v) => s.Brightness = v);
+            _size = AddSlider(L.T("Size"), v => v + "%", (s, v) => s.Size = v);
+            _density = AddSlider(L.T("Amount"), v => v + "%", (s, v) => s.Density = v);
+            _direction = _editor.Add(new Choice { Label = L.T("Direction"), Items = L.All(DirNames) });
             _direction.SelectedIndexChanged += delegate { if (_loading) return; Current().Direction = (EffectDirection)_direction.SelectedIndex; _save(); };
 
-            _editor.Add(new SectionLabel { Title = "React to your PC", Text2 = "", Height = Theme.S(34) });
-            _react = _editor.Add(new Choice { Label = "React to", Items = ReactNames });
+            _editor.Add(new SectionLabel { Title = L.T("React to your PC"), Text2 = "", Height = Theme.S(34) });
+            _react = _editor.Add(new Choice { Label = L.T("React to"), Items = L.All(ReactNames) });
             _react.SelectedIndexChanged += delegate { if (_loading) return; Current().React = (ReactSource)_react.SelectedIndex; _save(); LoadEditor(); };
-            _reactMode = _editor.Add(new Choice { Label = "Effect", Items = ModeNames });
+            _reactMode = _editor.Add(new Choice { Label = L.T("Effect"), Items = L.All(ModeNames) });
             _reactMode.SelectedIndexChanged += delegate { if (_loading) return; Current().ReactMode = (ReactMode)_reactMode.SelectedIndex; _save(); LoadEditor(); };
-            _reactColor = _editor.Add(new ColorStrip { Label = "Tint color" });
+            _reactColor = _editor.Add(new ColorStrip { Label = L.T("Tint color") });
             _reactColor.ColorsChanged += delegate
             {
                 if (_loading) return;
@@ -173,9 +175,9 @@ namespace FanPilot.UI
                 if (c.Count > 0) Current().ReactColor = c[c.Count - 1];
                 _save(); LoadEditor();
             };
-            _from = AddSlider("Starts at", v => v.ToString(), (s, v) => s.ReactFrom = v, 120);
-            _to = AddSlider("Full effect at", v => v.ToString(), (s, v) => s.ReactTo = v, 120);
-            _strength = AddSlider("Strength", v => v + "%", (s, v) => s.ReactStrength = v);
+            _from = AddSlider(L.T("Starts at"), v => v.ToString(), (s, v) => s.ReactFrom = v, 120);
+            _to = AddSlider(L.T("Full effect at"), v => v.ToString(), (s, v) => s.ReactTo = v, 120);
+            _strength = AddSlider(L.T("Strength"), v => v + "%", (s, v) => s.ReactStrength = v);
         }
 
         private Slider AddSlider(string label, Func<int, string> fmt, Action<EffectSettings, int> set, int max = 100)
@@ -197,7 +199,8 @@ namespace FanPilot.UI
                 EffectSettings s = Current();
                 EffectInfo info = Effects.Get(s.EffectId);
 
-                _editorTitle.Text = info.Name + (zone ? "  ·  " + ZoneName(_target) : (l.SyncAll ? "  ·  all devices" : "  ·  main effect"));
+                _editorTitle.Text = L.T(info.Name) + "  ·  " + (zone ? ZoneName(_target) : (l.SyncAll ? L.T("all devices") : L.T("main effect")));
+                _editorDesc.Body = L.T(info.Description);
                 _own.Visible = zone;
                 _own.Checked = za != null && !za.UseGlobal;
                 bool editable = !zone || !za.UseGlobal;
@@ -217,10 +220,10 @@ namespace FanPilot.UI
                 _from.Visible = editable && (hasReact || reactive); _from.Value = s.ReactFrom; _from.Format = v => v + unit;
                 _to.Visible = editable && (hasReact || reactive); _to.Value = s.ReactTo; _to.Format = v => v + unit;
                 _strength.Visible = editable && hasReact; _strength.Value = s.ReactStrength;
-                if (reactive) { _from.Label = "Cool at"; _to.Label = "Hot at"; } else { _from.Label = "Starts at"; _to.Label = "Full effect at"; }
+                if (reactive) { _from.Label = L.T("Cool at"); _to.Label = L.T("Hot at"); } else { _from.Label = L.T("Starts at"); _to.Label = L.T("Full effect at"); }
 
                 _gallery.Selected = s.EffectId;
-                _preview.TargetName = zone ? ZoneName(_target) : (l.SyncAll ? "All devices, synced" : "Main effect");
+                _preview.TargetName = zone ? ZoneName(_target) : (l.SyncAll ? L.T("All devices, synced") : L.T("Main effect"));
                 _preview.LoadState(l);
                 _devices.Selected = zone ? _target : null;
                 _editor.PerformLayout();
@@ -243,8 +246,8 @@ namespace FanPilot.UI
         {
             foreach (LightingEngine.DeviceInfo d in _engine.Devices())
                 for (int z = 0; z < d.Zones.Count; z++)
-                    if (d.Key + "#" + z == key) return d.Zones[z].Name;
-            return "Zone";
+                    if (d.Key + "#" + z == key) return L.T(d.Zones[z].Name);
+            return L.T("Zone");
         }
 
         // ------------------------------------------------------------ AI prompt
@@ -253,8 +256,8 @@ namespace FanPilot.UI
         {
             _aiStatus.Tint = Theme.ForeFaint;
             _aiStatus.Body = EffectAssistant.Installed
-                ? "Uses the local AI model on this PC. Press Enter or Create."
-                : "Works now with the built-in phrase parser. Download the local AI model in the AI tab for free-form descriptions.";
+                ? L.T("Uses the local AI model on this PC. Press Enter or Create.")
+                : L.T("Works now with the built-in phrase parser (English words only). Download the local AI model in the AI tab for free-form descriptions in any language.");
             _aiStatus.Invalidate();
         }
 
@@ -267,7 +270,7 @@ namespace FanPilot.UI
             CancellationToken ct = _aiCts.Token;
             _create.Enabled = false;
             _aiStatus.Tint = Theme.Accent;
-            _aiStatus.Body = EffectAssistant.Installed ? "Thinking… (the first run loads the model, which takes a few seconds)" : "Working…";
+            _aiStatus.Body = EffectAssistant.Installed ? L.T("Thinking… (the first run loads the model, which takes a few seconds)") : L.T("Working…");
             _aiStatus.Invalidate();
             try
             {
@@ -281,13 +284,13 @@ namespace FanPilot.UI
                 _save();
                 LoadEditor();
                 _aiStatus.Tint = Theme.Good;
-                _aiStatus.Body = r.Explanation + (r.UsedModel && _assistant.RunningOn != null ? "  (local AI on " + _assistant.RunningOn + ")" : "");
+                _aiStatus.Body = r.Explanation + (r.UsedModel && _assistant.RunningOn != null ? "  " + L.F("(local AI on {0})", _assistant.RunningOn) : "");
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 _aiStatus.Tint = Theme.Danger;
-                _aiStatus.Body = "Couldn't create that effect: " + ex.Message;
+                _aiStatus.Body = L.F("Couldn't create that effect: {0}", ex.Message);
             }
             finally
             {
@@ -302,7 +305,7 @@ namespace FanPilot.UI
             LightingSettings l = _settings.Lighting;
             if (action == "save")
             {
-                string n = string.IsNullOrWhiteSpace(name) ? "Profile " + (l.Profiles.Count + 1) : name.Trim();
+                string n = string.IsNullOrWhiteSpace(name) ? L.F("Profile {0}", l.Profiles.Count + 1) : name.Trim();
                 l.Profiles.RemoveAll(p => p.Name == n);
                 l.Profiles.Add(new LightingProfile
                 {
@@ -371,10 +374,10 @@ namespace FanPilot.UI
         public event Action<bool> SyncChanged, LightingToggled;
         public event Action<string, string> ProfileAction;
 
-        private readonly Slider _bright = new Slider { Label = "Master brightness", Format = v => v + "%" };
-        private readonly Toggle _sync = new Toggle { Label = "Sync all devices" };
-        private readonly Toggle _on = new Toggle { Label = "Lighting on" };
-        private readonly PillButton _profiles = new PillButton { Text = "Profiles ▾" };
+        private readonly Slider _bright = new Slider { Label = L.T("Master brightness"), Format = v => v + "%" };
+        private readonly Toggle _sync = new Toggle { Label = L.T("Sync all devices") };
+        private readonly Toggle _on = new Toggle { Label = L.T("Lighting on") };
+        private readonly PillButton _profiles = new PillButton { Text = L.T("Profiles") + " ▾" };
         private readonly Rgb[] _leds = new Rgb[48];
         private EffectState _state = new EffectState(7);
         private string _stateKey = "";
@@ -430,7 +433,7 @@ namespace FanPilot.UI
 
         protected override void PaintCard(Graphics g, Rectangle inner)
         {
-            Heading(g, "Live preview", Theme.Gpu, inner.X, inner.Y);
+            Heading(g, L.T("Live preview"), Theme.Gpu, inner.X, inner.Y);
             Theme.Text(g, TargetName, Theme.Font(8.5f), Theme.ForeFaint, new RectangleF(inner.X + Theme.Sf(130), inner.Y, inner.Width - Theme.Sf(260), Theme.Sf(18)), ContentAlignment.TopLeft);
             var strip = new RectangleF(inner.X, inner.Y + Theme.Sf(32), inner.Width, Theme.Sf(38));
             LedPainter.Strip(g, strip, _leds, true);
@@ -440,10 +443,10 @@ namespace FanPilot.UI
         {
             var menu = new ContextMenuStrip();
             DarkMenuRenderer.Apply(menu);
-            var save = new ToolStripMenuItem("Save current lighting as profile…");
+            var save = new ToolStripMenuItem(L.T("Save current lighting as profile…"));
             save.Click += delegate
             {
-                string name = Prompt("Profile name", "Profile " + (_profileNames.Count + 1));
+                string name = Prompt(L.T("Profile name"), L.F("Profile {0}", _profileNames.Count + 1));
                 if (name != null) { Action<string, string> h = ProfileAction; if (h != null) h("save", name); }
             };
             menu.Items.Add(save);
@@ -452,9 +455,9 @@ namespace FanPilot.UI
             {
                 string name = n;
                 var item = new ToolStripMenuItem(n);
-                var load = new ToolStripMenuItem("Load");
+                var load = new ToolStripMenuItem(L.T("Load"));
                 load.Click += delegate { Action<string, string> h = ProfileAction; if (h != null) h("load", name); };
-                var del = new ToolStripMenuItem("Delete");
+                var del = new ToolStripMenuItem(L.T("Delete"));
                 del.Click += delegate { Action<string, string> h = ProfileAction; if (h != null) h("delete", name); };
                 item.DropDownItems.Add(load); item.DropDownItems.Add(del);
                 var dd = item.DropDown as ToolStripDropDownMenu;
@@ -473,7 +476,7 @@ namespace FanPilot.UI
                 var tf = new TextField { BackColor = Theme.Bg };
                 tf.Box.Text = initial;
                 tf.SetBounds(Theme.S(20), Theme.S(18), Theme.S(340), Theme.S(42));
-                var ok = new PillButton { Text = "Save", Primary = true };
+                var ok = new PillButton { Text = L.T("Save"), Primary = true };
                 ok.SizeToText();
                 ok.Location = new Point(Theme.S(360) - ok.Width, Theme.S(70));
                 ok.Click += delegate { f.DialogResult = DialogResult.OK; };
@@ -497,7 +500,7 @@ namespace FanPilot.UI
         private readonly Dictionary<string, Rgb[]> _leds = new Dictionary<string, Rgb[]>();
         private readonly List<KeyValuePair<RectangleF, int>> _chips = new List<KeyValuePair<RectangleF, int>>();
         private readonly List<KeyValuePair<RectangleF, string>> _tiles = new List<KeyValuePair<RectangleF, string>>();
-        private static readonly string[] CatNames = { "Basic", "Animated", "Nature", "Party", "Reactive", "Audio", "Screen" };
+        private static readonly string[] CatNames = { L.N("Basic"), L.N("Animated"), L.N("Nature"), L.N("Party"), L.N("Reactive"), L.N("Audio"), L.N("Screen") };
 
         private List<EffectInfo> VisibleEffects()
         {
@@ -530,13 +533,13 @@ namespace FanPilot.UI
 
         protected override void PaintCard(Graphics g, Rectangle inner)
         {
-            Heading(g, "Effects", Theme.Cpu, inner.X, inner.Y);
+            Heading(g, L.T("Effects"), Theme.Cpu, inner.X, inner.Y);
             // chips
             _chips.Clear();
             float x = inner.X + Theme.Sf(90);
             for (int i = -1; i < CatNames.Length; i++)
             {
-                string t = i < 0 ? "All" : CatNames[i];
+                string t = i < 0 ? L.T("All") : L.T(CatNames[i]);
                 Size ts = Theme.Measure(t, Theme.Semi(8f));
                 var r = new RectangleF(x, inner.Y - Theme.Sf(4), ts.Width + Theme.Sf(20), Theme.Sf(24));
                 if (r.Right > inner.Right) break;
@@ -567,7 +570,7 @@ namespace FanPilot.UI
                 bool sel = e.Id == Selected;
                 Theme.FillRound(g, sel ? Theme.Alpha(Theme.Accent, 45) : (i == _hover ? Theme.Alpha(Color.White, 14) : Theme.Alpha(Theme.Track, 110)), r, Theme.Sf(12));
                 if (sel) Theme.StrokeRound(g, Theme.Accent, r, Theme.Sf(12), 1.5f);
-                Theme.Text(g, e.Name, Theme.Semi(9f), sel ? Color.White : Theme.Fore, new RectangleF(r.X + Theme.Sf(12), r.Y + Theme.Sf(9), r.Width - Theme.Sf(20), Theme.Sf(18)), ContentAlignment.TopLeft);
+                Theme.Text(g, L.T(e.Name), Theme.Semi(9f), sel ? Color.White : Theme.Fore, new RectangleF(r.X + Theme.Sf(12), r.Y + Theme.Sf(9), r.Width - Theme.Sf(20), Theme.Sf(18)), ContentAlignment.TopLeft);
                 Rgb[] l;
                 _leds.TryGetValue(e.Id, out l);
                 LedPainter.Strip(g, new RectangleF(r.X + Theme.Sf(10), r.Bottom - Theme.Sf(26), r.Width - Theme.Sf(20), Theme.Sf(16)), l, false);
@@ -634,7 +637,7 @@ namespace FanPilot.UI
 
         protected override void PaintCard(Graphics g, Rectangle inner)
         {
-            Heading(g, "Devices", Theme.Good, inner.X, inner.Y);
+            Heading(g, L.T("Devices"), Theme.Good, inner.X, inner.Y);
             _hits.Clear();
             float y = inner.Y + Theme.Sf(32) - _scroll;
             GraphicsState gs = g.Save();
@@ -644,14 +647,14 @@ namespace FanPilot.UI
             var main = new RectangleF(inner.X - Theme.Sf(6), y, inner.Width + Theme.Sf(12), Theme.Sf(40));
             bool mainSel = Selected == null;
             Theme.FillRound(g, mainSel ? Theme.Alpha(Theme.Accent, 45) : Theme.Alpha(Theme.Track, 110), main, Theme.Sf(10));
-            Theme.Text(g, _settings.Lighting.SyncAll ? "All devices (synced)" : "Main effect", Theme.Semi(9.5f), Theme.Fore, new RectangleF(main.X + Theme.Sf(12), main.Y, main.Width, main.Height), ContentAlignment.MiddleLeft);
+            Theme.Text(g, _settings.Lighting.SyncAll ? L.T("All devices (synced)") : L.T("Main effect"), Theme.Semi(9.5f), Theme.Fore, new RectangleF(main.X + Theme.Sf(12), main.Y, main.Width, main.Height), ContentAlignment.MiddleLeft);
             _mainHit = main;
             y += Theme.Sf(52);
 
             foreach (LightingEngine.DeviceInfo d in _devices)
             {
-                Theme.Text(g, d.Name, Theme.Semi(10f), d.Connected ? Theme.Fore : Theme.ForeDim, new RectangleF(inner.X, y, inner.Width, Theme.Sf(20)), ContentAlignment.TopLeft);
-                Theme.Text(g, d.Backend + (string.IsNullOrEmpty(d.Note) ? "" : " · " + d.Note), Theme.Font(7.5f), Theme.ForeFaint, new RectangleF(inner.X, y + Theme.Sf(20), inner.Width, Theme.Sf(16)), ContentAlignment.TopLeft);
+                Theme.Text(g, L.Match(d.Name, DeviceTemplates), Theme.Semi(10f), d.Connected ? Theme.Fore : Theme.ForeDim, new RectangleF(inner.X, y, inner.Width, Theme.Sf(20)), ContentAlignment.TopLeft);
+                Theme.Text(g, L.T(d.Backend) + (string.IsNullOrEmpty(d.Note) ? "" : " · " + L.Match(d.Note, DeviceTemplates)), Theme.Font(7.5f), Theme.ForeFaint, new RectangleF(inner.X, y + Theme.Sf(20), inner.Width, Theme.Sf(16)), ContentAlignment.TopLeft);
                 y += Theme.Sf(40);
                 for (int z = 0; z < d.Zones.Count; z++)
                 {
@@ -661,8 +664,9 @@ namespace FanPilot.UI
                     var row = new RectangleF(inner.X - Theme.Sf(6), y, inner.Width + Theme.Sf(12), Theme.Sf(54));
                     bool sel = key == Selected;
                     Theme.FillRound(g, sel ? Theme.Alpha(Theme.Accent, 45) : Theme.Alpha(Theme.Track, 90), row, Theme.Sf(10));
-                    string own = za != null && !za.UseGlobal && !_settings.Lighting.SyncAll ? " · own effect" : "";
-                    Theme.Text(g, d.Zones[z].Name + "  ·  " + d.Zones[z].LedCount + " LED" + (d.Zones[z].LedCount == 1 ? "" : "s") + own, Theme.Font(8.5f), enabled ? Theme.ForeDim : Theme.ForeFaint,
+                    string own = za != null && !za.UseGlobal && !_settings.Lighting.SyncAll ? " · " + L.T("own effect") : "";
+                    int leds0 = d.Zones[z].LedCount;
+                    Theme.Text(g, L.T(d.Zones[z].Name) + "  ·  " + (leds0 == 1 ? L.F("{0} LED", leds0) : L.F("{0} LEDs", leds0)) + own, Theme.Font(8.5f), enabled ? Theme.ForeDim : Theme.ForeFaint,
                         new RectangleF(row.X + Theme.Sf(12), row.Y + Theme.Sf(6), row.Width - Theme.Sf(70), Theme.Sf(18)), ContentAlignment.TopLeft);
                     Rgb[] leds = enabled ? _engine.ZoneColors(key) : null;
                     LedPainter.Strip(g, new RectangleF(row.X + Theme.Sf(12), row.Y + Theme.Sf(28), row.Width - Theme.Sf(78), Theme.Sf(16)), leds, false);
@@ -680,14 +684,18 @@ namespace FanPilot.UI
 
             if (_devices.Count == 0)
             {
-                Theme.TextWrap(g, "No RGB devices connected yet.\n\n• MSI motherboard RGB: turn on \"MSI Mystic Light\" in Settings › RGB devices.\n• RAM, GPU, coolers, fan hubs and more: install the free OpenRGB app and start its SDK server; FanPilot connects automatically.\n• Dynamic Lighting keyboards, mice and light bars are found automatically.\n\nThe live preview shows your effect in the meantime.",
+                Theme.TextWrap(g, L.T("No RGB devices connected yet.") + "\n\n• " +
+                    L.T("MSI motherboard RGB: turn on \"MSI Mystic Light\" in Settings › RGB devices.") + "\n• " +
+                    L.T("RAM, GPU, coolers, fan hubs and more: install the free OpenRGB app and start its SDK server; FanPilot connects automatically.") + "\n• " +
+                    L.T("Dynamic Lighting keyboards, mice and light bars are found automatically.") + "\n\n" +
+                    L.T("The live preview shows your effect in the meantime."),
                     Theme.Font(8.5f), Theme.ForeDim, new RectangleF(inner.X, y, inner.Width, Theme.Sf(240)));
                 y += Theme.Sf(250);
             }
 
             // backend status
             y += Theme.Sf(6);
-            Theme.Text(g, "CONNECTIONS", Theme.Semi(7.5f), Theme.ForeFaint, inner.X, y);
+            Theme.Text(g, L.Upper(L.T("Connections")), Theme.Semi(7.5f), Theme.ForeFaint, inner.X, y);
             y += Theme.Sf(20);
             foreach (KeyValuePair<string, string> st in _status)
             {
@@ -695,8 +703,8 @@ namespace FanPilot.UI
                 bool off = st.Value == "Off" || st.Value == "Paused";
                 using (var b = new SolidBrush(ok ? Theme.Good : (off ? Theme.ForeFaint : Theme.Warn)))
                     g.FillEllipse(b, inner.X, y + Theme.Sf(5), Theme.Sf(7), Theme.Sf(7));
-                Theme.Text(g, st.Key, Theme.Semi(8.5f), Theme.Fore, inner.X + Theme.Sf(14), y);
-                Theme.TextWrap(g, st.Value, Theme.Font(8f), Theme.ForeDim, new RectangleF(inner.X + Theme.Sf(14), y + Theme.Sf(17), inner.Width - Theme.Sf(14), Theme.Sf(34)));
+                Theme.Text(g, L.T(st.Key), Theme.Semi(8.5f), Theme.Fore, inner.X + Theme.Sf(14), y);
+                Theme.TextWrap(g, L.Match(st.Value, StatusTemplates), Theme.Font(8f), Theme.ForeDim, new RectangleF(inner.X + Theme.Sf(14), y + Theme.Sf(17), inner.Width - Theme.Sf(14), Theme.Sf(34)));
                 y += Theme.Sf(52);
             }
             g.Restore(gs);
@@ -705,6 +713,19 @@ namespace FanPilot.UI
         }
 
         private float _contentH, _viewH;
+
+        // Backends report their state in English (the colored dot above reads it); these templates translate it for display (10 Dec 2026).
+        private static readonly string[] StatusTemplates =
+        {
+            L.N("Connected: {0}"), L.N("Scan failed: {0}"), L.N("Couldn't take control: {0}"),
+            L.N("Board {0} isn't on the verified list. Use OpenRGB for it"),
+            L.N("{0} device (lit while FanPilot's window is active)"), L.N("{0} devices (lit while FanPilot's window is active)"),
+            L.N("{0} device"), L.N("{0} devices")
+        };
+        private static readonly string[] DeviceTemplates =
+        {
+            L.N("{0} lights"), L.N("{0} · lit while FanPilot's window is active (Windows rule for non-Store apps)")
+        };
 
         protected override void OnMouseWheel(MouseEventArgs e)
         {
