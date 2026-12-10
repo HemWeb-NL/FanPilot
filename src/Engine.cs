@@ -366,6 +366,7 @@ namespace FanPilot
                 List<DeviceReading> sources = SourcesFor(ch, cfg, role, cpus, gpus, out sourceLabel);
 
                 float? target = null; // null = hand back to BIOS
+                bool aiDriven = false; // driven by the automatic optimizer, so the thermal model's advice reaches it
                 if (s.Mode == OperatingMode.BiosDefault || role == FanRole.Bios || cfg.Unresponsive && role != FanRole.Fixed)
                 {
                     target = null;
@@ -405,6 +406,7 @@ namespace FanPilot
                 }
                 else
                 {
+                    aiDriven = true;
                     bool emergency = false;
                     float? desired = null;
                     ProfileParams rampP = role == FanRole.Gpu ? gpuP : cpuP;
@@ -449,16 +451,20 @@ namespace FanPilot
                     commanded.Add(target.Value);
                     allReleased = false;
                 }
-                // what each heat source's fans are doing (for the thermal model); BIOS-controlled fans report their real duty
-                float? seen = target ?? ch.Duty;
-                if (seen.HasValue)
+                // what each heat source's fans are doing, for the thermal model: only the fans FanPilot drives itself in
+                // automatic mode, the ones its advice and calibration can change. BIOS-controlled, fixed and curve fans
+                // (in 1.3.0–1.4.0 counted too) only blurred it: a calibration step on one fan barely moved the average, so
+                // the model never saw a second fan speed and stopped learning.
+                if (target.HasValue && aiDriven)
                     foreach (DeviceReading d in sources)
                     {
                         List<float> l;
                         if (!dutyThisTick.TryGetValue(d.Id, out l)) dutyThisTick[d.Id] = l = new List<float>();
-                        l.Add(seen.Value);
+                        l.Add(target.Value);
                     }
-                else
+                // no target: hand the fan back to the BIOS (1.3.0–1.4.0 skipped this when the fan's duty could be read,
+                // so a fan switched to BIOS control could stay at its last speed)
+                if (!target.HasValue)
                 {
                     Release(ch);
                     st.Reset();

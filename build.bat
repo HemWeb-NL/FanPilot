@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set VERSION=1.4.0
+set VERSION=1.4.1
 
 echo ============================================
 echo   FanPilot %VERSION% - build app + MSI installer

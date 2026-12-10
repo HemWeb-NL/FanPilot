@@ -13,7 +13,7 @@
     <RootNamespace>FanPilot</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>FanPilot.ico</ApplicationIcon>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <Product>FanPilot</Product>
     <Description>Tray fan controller with automatic silence/performance optimization</Description>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

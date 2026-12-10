@@ -1,12 +1,12 @@
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <!--
     Builds dist\FanPilot-<version>.msi
-      dotnet build installer\FanPilot.wixproj -c Release -p:ProductVersion=1.4.0
+      dotnet build installer\FanPilot.wixproj -c Release -p:ProductVersion=1.4.1
     Requires publish\FanPilot.exe (dotnet publish FanPilot.csproj -c Release -o publish).
     WiX v5 is pinned on purpose: it is free to use without the EULA acceptance step newer versions add.
   -->
   <PropertyGroup>
-    <ProductVersion Condition="'$(ProductVersion)' == ''">1.4.0</ProductVersion>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.4.1</ProductVersion>
     <OutputName>FanPilot-$(ProductVersion)</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
     <DefineConstants>ProductVersion=$(ProductVersion)</DefineConstants>

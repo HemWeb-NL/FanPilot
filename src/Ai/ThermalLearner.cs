@@ -42,6 +42,7 @@ namespace FanPilot.Ai
             public double Clock;
             public double ExploreUntil, NextExploreAllowed;
             public float ExploreOffset;
+            public int ExploreTries;
 
             public Cell At(int load, int duty) { return Cells[load * N + duty] ?? (Cells[load * N + duty] = new Cell()); }
         }
@@ -81,7 +82,7 @@ namespace FanPilot.Ai
             return den <= 1e-9 ? 0f : (float)(num / den);
         }
 
-        private static int Bucket(float pct) { return Math.Max(0, Math.Min(N - 1, (int)Math.Round(pct / 10f))); }
+        private static int Bucket(float pct) { return Math.Max(0, Math.Min(N - 1, (int)Math.Round(pct / 10f, MidpointRounding.AwayFromZero))); }
 
         private DeviceModel Model(string id, string label)
         {
@@ -177,10 +178,17 @@ namespace FanPilot.Ai
                 if (m.Clock < m.NextExploreAllowed || temp > critical - 18f) return 0f;
                 int row = Bucket(load);
                 var learned = Enumerable.Range(0, N).Where(d => m.Cells[row * N + d] != null && m.Cells[row * N + d].Count > 0).ToList();
-                if (learned.Count != 1) return 0f;
-                m.ExploreOffset = learned[0] >= 6 ? -12f : 12f;
-                m.ExploreUntil = m.Clock + 75;
-                m.NextExploreAllowed = m.Clock + 600;
+                // the model compares fan speeds at least 20 % apart (RowPredict): explore until this load level has two
+                // such speeds. Up to 1.4.0 it tried ±12 % once, which often landed one step away and then never again.
+                if (learned.Count == 0 || learned.Max() - learned.Min() >= 2) return 0f;
+                // 25 % away: toward the side with room, the other side every second try (a fan held at its minimum or
+                // its top speed cannot go further that way)
+                float dir = learned.Min() >= 4 ? -1f : 1f;
+                if (m.ExploreTries % 2 == 1) dir = -dir;
+                m.ExploreTries++;
+                m.ExploreOffset = 25f * dir;
+                m.ExploreUntil = m.Clock + 120;       // the ramp, then 25 s steady to record it
+                m.NextExploreAllowed = m.Clock + 480;
                 return m.ExploreOffset;
             }
         }
@@ -231,7 +239,10 @@ namespace FanPilot.Ai
 
         // ------------------------------------------------------------ persistence
 
-        public class SavedCell { public string Device; public string Label; public int Load; public int Duty; public float Temp; public int Count; }
+        public class SavedCell { public string Device; public string Label; public int Load; public int Duty; public float Temp; public int Count; public int Version; }
+
+        // version 2 (1.4.1): fan speeds of the fans FanPilot drives only; tables of earlier versions start over once
+        private const int ModelVersion = 2;
 
         private static string FilePath { get { return Path.Combine(AppSettings.Folder, "thermal-model.xml"); } }
 
@@ -246,7 +257,7 @@ namespace FanPilot.Ai
                             for (int d = 0; d < N; d++)
                             {
                                 Cell c = m.Cells[l * N + d];
-                                if (c != null && c.Count > 0) cells.Add(new SavedCell { Device = m.Id, Label = m.Label, Load = l, Duty = d, Temp = c.Temp, Count = c.Count });
+                                if (c != null && c.Count > 0) cells.Add(new SavedCell { Device = m.Id, Label = m.Label, Load = l, Duty = d, Temp = c.Temp, Count = c.Count, Version = ModelVersion });
                             }
                 var x = new XmlSerializer(typeof(List<SavedCell>));
                 string tmp = FilePath + ".tmp";
@@ -271,7 +282,7 @@ namespace FanPilot.Ai
                 lock (_gate)
                     foreach (SavedCell c in cells)
                     {
-                        if (c.Load < 0 || c.Load >= N || c.Duty < 0 || c.Duty >= N || string.IsNullOrEmpty(c.Device)) continue;
+                        if (c.Version < ModelVersion || c.Load < 0 || c.Load >= N || c.Duty < 0 || c.Duty >= N || string.IsNullOrEmpty(c.Device)) continue;
                         Cell cell = Model(c.Device, c.Label).At(c.Load, c.Duty);
                         cell.Temp = c.Temp; cell.Count = c.Count;
                     }

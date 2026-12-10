@@ -28,7 +28,7 @@ Sensor reading uses [LibreHardwareMonitorLib](https://github.com/LibreHardwareMo
 1. Install the .NET 8 SDK: open a terminal and run `winget install Microsoft.DotNet.SDK.8`
 2. Open a **new** terminal window, unzip this folder, and double-click **`build.bat`**.
 3. You get:
-   - **`dist\FanPilot-1.4.0.msi`** — the Windows Installer package
+   - **`dist\FanPilot-1.4.1.msi`** — the Windows Installer package
    - `publish\FanPilot.exe` — a portable single-file version (no install needed)
 
 The MSI is built with the [WiX Toolset](https://wixtoolset.org) v5, which `build.bat` downloads automatically through NuGet. Nothing else to install.
@@ -44,10 +44,10 @@ Push this folder to a GitHub repository. The included workflow (`.github/workflo
 
 ## Install
 
-Double-click `FanPilot-1.4.0.msi` (or deploy it silently with `msiexec /i FanPilot-1.4.0.msi /qn`). It:
+Double-click `FanPilot-1.4.1.msi` (or deploy it silently with `msiexec /i FanPilot-1.4.1.msi /qn`). It:
 
 - installs FanPilot to `C:\Program Files\FanPilot` and adds it to the Start menu and *Settings → Apps*;
-- **sets FanPilot to start automatically with Windows**. It launches about 10 seconds after you sign in, with admin rights and no UAC prompt, and sits in the system tray. To skip autostart in a silent install: `msiexec /i FanPilot-1.4.0.msi AUTOSTART=0`;
+- **sets FanPilot to start automatically with Windows**. It launches about 10 seconds after you sign in, with admin rights and no UAC prompt, and sits in the system tray. To skip autostart in a silent install: `msiexec /i FanPilot-1.4.1.msi AUTOSTART=0`;
 - offers to launch FanPilot when setup finishes.
 
 
